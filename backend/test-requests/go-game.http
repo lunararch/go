@@ -1,0 +1,93 @@
+### Go Game API Test Requests
+### Replace {{token}} with your actual JWT token from Keycloak
+
+### Health Check
+GET http://localhost:8085/actuator/health
+
+### Create a new Go game (19x19, standard komi)
+POST http://localhost:8085/api/go_game
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "blackPlayerId": "player1-id",
+  "whitePlayerId": "player2-id",
+  "boardSize": 19,
+  "komi": 7.5
+}
+
+### Create a game with predefined ID
+POST http://localhost:8085/api/go_game
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "gameId": "test-game-123",
+  "blackPlayerId": "player1-id",
+  "whitePlayerId": "player2-id",
+  "boardSize": 19,
+  "komi": 7.5
+}
+
+### Get game details
+GET http://localhost:8085/api/go_game/games/test-game-123
+Authorization: Bearer {{token}}
+
+### Get game state (for polling)
+GET http://localhost:8085/api/go_game/games/test-game-123/state
+Authorization: Bearer {{token}}
+
+### Make a move (Black plays first at 3,3)
+POST http://localhost:8085/api/go_game/games/test-game-123/moves
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "row": 3,
+  "col": 3
+}
+
+### Make another move (White responds at 15,15)
+POST http://localhost:8085/api/go_game/games/test-game-123/moves
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "row": 15,
+  "col": 15
+}
+
+### Pass turn
+POST http://localhost:8085/api/go_game/games/test-game-123/pass
+Authorization: Bearer {{token}}
+
+### Test capture scenario - create surrounding stones
+# Place black stones around a white stone to test capture
+POST http://localhost:8085/api/go_game/games/test-game-123/moves
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "row": 5,
+  "col": 5
+}
+
+### Test illegal move - occupied position
+POST http://localhost:8085/api/go_game/games/test-game-123/moves
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "row": 3,
+  "col": 3
+}
+
+### Test illegal move - suicide
+POST http://localhost:8085/api/go_game/games/test-game-123/moves
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "row": 0,
+  "col": 0
+}
