@@ -1,0 +1,106 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import Keycloak from 'keycloak-js';
+
+interface KeycloakContextType {
+  keycloak: Keycloak | null;
+  authenticated: boolean;
+  token: string | null;
+  loading: boolean;
+  login: () => void;
+  logout: () => void;
+}
+
+const KeycloakContext = createContext<KeycloakContextType | undefined>(undefined);
+
+const keycloakConfig = {
+  url: '/auth',
+  realm: 'boardgame-realm',
+  clientId: 'boardgame-frontend',
+};
+
+export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [keycloak, setKeycloak] = useState<Keycloak | null>(null);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const initKeycloak = async () => {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlToken = urlParams.get('token');
+
+        if (urlToken) {
+          console.log('Using token from URL parameter');
+          setToken(urlToken);
+          setAuthenticated(true);
+          setLoading(false);
+
+          urlParams.delete('token');
+          const remainingParams = urlParams.toString();
+          const newUrl = remainingParams
+            ? `${window.location.pathname}?${remainingParams}`
+            : window.location.pathname;
+          window.history.replaceState({}, document.title, newUrl);
+          return;
+        }
+
+        const kc = new Keycloak(keycloakConfig);
+
+        const auth = await kc.init({
+          onLoad: 'check-sso',
+          silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
+          checkLoginIframe: false,
+          pkceMethod: 'S256',
+        });
+
+        setKeycloak(kc);
+        setAuthenticated(auth);
+        setToken(kc.token || null);
+        setLoading(false);
+
+        if (auth) {
+          setInterval(() => {
+            kc.updateToken(70)
+              .then((refreshed) => {
+                if (refreshed) {
+                  setToken(kc.token || null);
+                }
+              })
+              .catch(() => {
+                console.error('Failed to refresh token');
+              });
+          }, 60000);
+        }
+      } catch (error) {
+        console.error('Keycloak init failed:', error);
+        setLoading(false);
+      }
+    };
+
+    initKeycloak();
+  }, []);
+
+  const login = () => {
+    keycloak?.login();
+  };
+
+  const logout = () => {
+    keycloak?.logout();
+  };
+
+  return (
+    <KeycloakContext.Provider value={{ keycloak, authenticated, token, loading, login, logout }}>
+      {children}
+    </KeycloakContext.Provider>
+  );
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useKeycloak = () => {
+  const context = useContext(KeycloakContext);
+  if (context === undefined) {
+    throw new Error('useKeycloak must be used within a KeycloakProvider');
+  }
+  return context;
+};
