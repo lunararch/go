@@ -94,6 +94,7 @@ export async function makeMove(
   col: number,
   token?: string | null
 ): Promise<GameStateResponse> {
+  console.log(`API makeMove: gameId=${gameId}, row=${row}, col=${col}`);
   const res = await fetch(`${BASE_URL}/games/${gameId}/moves`, {
     method: "POST",
     headers: getHeaders(token),
@@ -101,6 +102,7 @@ export async function makeMove(
   });
   if (!res.ok) {
     const error = await res.text();
+    console.error(`makeMove failed: ${res.status} - ${error}`);
     throw new Error(error || "Move failed");
   }
   return res.json();

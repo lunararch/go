@@ -94,18 +94,24 @@
   transform: translateY(-50%);
 }
 
-.go-cell:first-child .line-horizontal,
-.go-cell:last-child .line-horizontal {
-  width: 50%;
+.line-vertical.top-edge {
+  height: 50%;
+  top: 50%;
 }
 
-.go-cell:first-child .line-horizontal {
+.line-vertical.bottom-edge {
+  height: 50%;
+  top: 0;
+}
+
+.line-horizontal.left-edge {
+  width: 50%;
   left: 50%;
 }
 
-.go-cell:last-child .line-horizontal {
-  right: 50%;
-  left: auto;
+.line-horizontal.right-edge {
+  width: 50%;
+  left: 0;
 }
 
 .hoshi-point {

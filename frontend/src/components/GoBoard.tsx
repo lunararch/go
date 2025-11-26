@@ -36,8 +36,12 @@ export default function GoBoard({ board, boardSize, onCellClick, disabled }: GoB
     hoshiPoints.some(([r, c]) => r === row && c === col);
 
   const handleClick = (row: number, col: number) => {
+    console.log(`Click at (${row}, ${col}), board value: "${board[row]?.[col]}", disabled: ${disabled}`);
     if (!disabled && board[row]?.[col] === "EMPTY") {
+      console.log(`Placing stone at (${row}, ${col})`);
       onCellClick(row, col);
+    } else {
+      console.log(`Cannot place: disabled=${disabled}, cell=${board[row]?.[col]}`);
     }
   };
 
@@ -54,6 +58,11 @@ export default function GoBoard({ board, boardSize, onCellClick, disabled }: GoB
           Array.from({ length: boardSize }).map((_, col) => {
             const stone = board[row]?.[col] || "EMPTY";
             const canPlace = stone === "EMPTY" && !disabled;
+            
+            const isLeftEdge = col === 0;
+            const isRightEdge = col === boardSize - 1;
+            const isTopEdge = row === 0;
+            const isBottomEdge = row === boardSize - 1;
 
             return (
               <div
@@ -62,8 +71,8 @@ export default function GoBoard({ board, boardSize, onCellClick, disabled }: GoB
                 onClick={() => handleClick(row, col)}
               >
                 <div className="grid-lines">
-                  <div className={`line-vertical ${col === 0 ? "edge" : ""} ${col === boardSize - 1 ? "edge" : ""}`} />
-                  <div className={`line-horizontal ${row === 0 ? "edge" : ""} ${row === boardSize - 1 ? "edge" : ""}`} />
+                  <div className={`line-vertical ${isTopEdge ? "top-edge" : ""} ${isBottomEdge ? "bottom-edge" : ""}`} />
+                  <div className={`line-horizontal ${isLeftEdge ? "left-edge" : ""} ${isRightEdge ? "right-edge" : ""}`} />
                 </div>
 
                 {isHoshi(row, col) && <div className="hoshi-point" />}
