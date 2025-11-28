@@ -4,6 +4,7 @@ import be.kdg.ip3.go.api.dto.CreateGameRequest;
 import be.kdg.ip3.go.api.dto.GameStateResponse;
 import be.kdg.ip3.go.api.dto.GoGameDto;
 import be.kdg.ip3.go.api.dto.MakeMoveRequest;
+import be.kdg.ip3.go.application.GoAIService;
 import be.kdg.ip3.go.application.GoGameService;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.domain.GoGame;
@@ -22,9 +23,11 @@ public class GoGameController {
 
     private static final Logger log = LoggerFactory.getLogger(GoGameController.class);
     private final GoGameService goGameService;
+    private final GoAIService goAIService;
 
-    public GoGameController(GoGameService goGameService) {
+    public GoGameController(GoGameService goGameService, GoAIService goAIService) {
         this.goGameService = goGameService;
+        this.goAIService = goAIService;
     }
 
     @PostMapping
@@ -122,6 +125,21 @@ public class GoGameController {
                 authenticatedUserId
         );
 
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @PostMapping("/games/{gameId}/ai/execute-move")
+    public ResponseEntity<GameStateResponse> executeAiMove(
+            @PathVariable String gameId,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("AI move execution requested for game {} by user {}", cleanGameId, authenticatedUserId);
+        
+        GoGame game = goAIService.requestAndExecuteAiMove(GameId.of(cleanGameId));
+        
         return ResponseEntity.ok(GameStateResponse.from(game));
     }
 }

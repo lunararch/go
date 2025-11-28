@@ -116,3 +116,17 @@ export async function pass(gameId: string, token?: string | null): Promise<GameS
   if (!res.ok) throw new Error("Pass failed");
   return res.json();
 }
+
+export async function executeAiMove(gameId: string, token?: string | null): Promise<GameStateResponse> {
+  console.log(`API executeAiMove: gameId=${gameId}`);
+  const res = await fetch(`${BASE_URL}/games/${gameId}/ai/execute-move`, {
+    method: "POST",
+    headers: getHeaders(token),
+  });
+  if (!res.ok) {
+    const errorText = await res.text();
+    console.error(`executeAiMove failed: ${res.status} - ${errorText}`);
+    throw new Error(`Failed to execute AI move: ${errorText}`);
+  }
+  return res.json();
+}

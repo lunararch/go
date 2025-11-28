@@ -73,6 +73,71 @@
   flex-wrap: wrap;
 }
 
+.ai-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ai-button {
+  padding: 12px 24px;
+  background: linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(156, 39, 176, 0.4);
+}
+
+.ai-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(156, 39, 176, 0.5);
+}
+
+.ai-button.ai-active {
+  background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);
+  box-shadow: 0 4px 15px rgba(233, 30, 99, 0.4);
+  animation: pulse 2s infinite;
+}
+
+.ai-button.ai-active:hover {
+  box-shadow: 0 6px 20px rgba(233, 30, 99, 0.5);
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.ai-thinking {
+  background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  animation: thinking 1.5s ease-in-out infinite;
+  box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+}
+
+@keyframes thinking {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+}
+
 .pass-button {
   padding: 16px 50px;
   background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);

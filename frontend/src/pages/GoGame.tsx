@@ -1,13 +1,14 @@
 import { useParams } from "react-router-dom";
 import { useKeycloak } from "../context/KeycloakContext";
 import { useGoGame } from "../hooks/useGoGame";
+import { useGoAi } from "../hooks/useGoAi";
 import GoBoard from "../components/GoBoard";
 import GameInfo from "../components/GameInfo";
 import "./GoGame.css";
 
 export default function GoGame() {
   const { gameId } = useParams<{ gameId: string }>();
-  const { token, authenticated } = useKeycloak();
+  const { token, authenticated, isAdmin } = useKeycloak();
 
   const {
     board,
@@ -23,11 +24,41 @@ export default function GoGame() {
     isGameOver,
     isMyTurn,
     myColor,
+    myId,
+    gameDetails,
     makeMove,
     pass,
     isMovePending,
     isPassPending,
   } = useGoGame(gameId!, token);
+
+  const gameState = {
+    gameId: gameId!,
+    board,
+    boardSize,
+    currentPlayer: currentPlayer as "BLACK" | "WHITE" | "EMPTY",
+    status: status as "IN_PROGRESS" | "WAITING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED",
+    blackCaptures,
+    whiteCaptures,
+    komi,
+    consecutivePasses,
+  };
+
+  const {
+    isAiControlled,
+    enableAiForOpponent,
+    enableAiForAllPlayers,
+    disableAiForAllPlayers,
+    areAllPlayersAiControlled,
+    isAiMoveInProgress,
+  } = useGoAi({
+    gameId: gameId!,
+    gameState,
+    currentUserId: myId,
+    blackPlayerId: gameDetails?.blackPlayerId,
+    whitePlayerId: gameDetails?.whitePlayerId,
+    token,
+  });
 
   const goBackToPlatform = () => {
     const platformUrl = import.meta.env.VITE_PLATFORM_URL || "http://localhost";
@@ -79,16 +110,30 @@ export default function GoGame() {
   }
 
   const handleCellClick = (row: number, col: number) => {
-    if (isMyTurn && !isMovePending) {
+    if (isMyTurn && !isMovePending && !isAiMoveInProgress) {
       makeMove(row, col);
     }
   };
 
   const handlePass = () => {
-    if (isMyTurn && !isPassPending) {
+    if (isMyTurn && !isPassPending && !isAiMoveInProgress) {
       pass();
     }
   };
+
+  const handlePlayVsAi = () => {
+    enableAiForOpponent();
+  };
+
+  const handleAiVsAi = () => {
+    if (areAllPlayersAiControlled()) {
+      disableAiForAllPlayers();
+    } else {
+      enableAiForAllPlayers();
+    }
+  };
+
+  const isCurrentPlayerAi = isAiControlled(currentPlayer as "BLACK" | "WHITE");
 
   return (
     <div className="go-game-container">
@@ -105,17 +150,45 @@ export default function GoGame() {
             board={board}
             boardSize={boardSize}
             onCellClick={handleCellClick}
-            disabled={!isMyTurn || isMovePending}
+            disabled={!isMyTurn || isMovePending || isAiMoveInProgress || isCurrentPlayerAi}
           />
 
           <div className="game-controls">
             <button
               onClick={handlePass}
-              disabled={!isMyTurn || isPassPending || isGameOver}
+              disabled={!isMyTurn || isPassPending || isGameOver || isAiMoveInProgress || isCurrentPlayerAi}
               className="pass-button"
             >
               {isPassPending ? "Passing..." : "Pass"}
             </button>
+
+              {!isGameOver && (
+              <div className="ai-controls">
+                <button
+                  onClick={handlePlayVsAi}
+                  className="ai-button"
+                  title="Enable AI to play as your opponent"
+                >
+                  🤖 Play vs AI
+                </button>
+
+                {isAdmin && (
+                  <button
+                    onClick={handleAiVsAi}
+                    className={`ai-button ${areAllPlayersAiControlled() ? "ai-active" : ""}`}
+                    title="Watch AI play against itself"
+                  >
+                    🤖 vs 🤖 {areAllPlayersAiControlled() ? "(Stop)" : "(Start)"}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {isAiMoveInProgress && (
+              <div className="ai-thinking">
+                🤖 AI is thinking...
+              </div>
+            )}
 
             {isGameOver && (
               <div className="game-over-message">

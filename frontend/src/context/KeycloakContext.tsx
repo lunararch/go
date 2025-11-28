@@ -6,6 +6,7 @@ interface KeycloakContextType {
   authenticated: boolean;
   token: string | null;
   loading: boolean;
+  isAdmin: boolean;
   login: () => void;
   logout: () => void;
 }
@@ -18,11 +19,24 @@ const keycloakConfig = {
   clientId: 'boardgame-frontend',
 };
 
+const decodeTokenRoles = (token: string | null): string[] => {
+  if (!token) return [];
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const realmRoles = payload.realm_access?.roles || [];
+    const resourceRoles = payload.resource_access?.['boardgame-frontend']?.roles || [];
+    return [...realmRoles, ...resourceRoles];
+  } catch {
+    return [];
+  }
+};
+
 export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [keycloak, setKeycloak] = useState<Keycloak | null>(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const initKeycloak = async () => {
@@ -35,6 +49,9 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           setToken(urlToken);
           setAuthenticated(true);
           setLoading(false);
+
+          const roles = decodeTokenRoles(urlToken);
+          setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
 
           urlParams.delete('token');
           const remainingParams = urlParams.toString();
@@ -58,6 +75,11 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setAuthenticated(auth);
         setToken(kc.token || null);
         setLoading(false);
+
+        if (auth && kc.token) {
+          const roles = decodeTokenRoles(kc.token);
+          setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+        }
 
         if (auth) {
           setInterval(() => {
@@ -90,7 +112,7 @@ export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   return (
-    <KeycloakContext.Provider value={{ keycloak, authenticated, token, loading, login, logout }}>
+    <KeycloakContext.Provider value={{ keycloak, authenticated, token, loading, isAdmin, login, logout }}>
       {children}
     </KeycloakContext.Provider>
   );

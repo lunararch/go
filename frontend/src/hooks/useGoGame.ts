@@ -52,10 +52,15 @@ export function useGoGame(gameId: string, token?: string | null) {
     mutationFn: async () => {
       console.log('Creating Go game with participants:', participants);
       
+      const blackPlayerId = participants[0] || currentUserId || undefined;
+      const whitePlayerId = participants[1] || (blackPlayerId ? 'AI-WHITE' : undefined);
+      
+      console.log('Black player:', blackPlayerId, 'White player:', whitePlayerId);
+      
       return createGame({
         gameId: gameId.startsWith('lobby-') ? gameId.replace('lobby-', '') : gameId,
-        blackPlayerId: participants[0] || currentUserId || undefined,
-        whitePlayerId: participants[1] || undefined,
+        blackPlayerId,
+        whitePlayerId,
       }, token);
     },
     onSuccess: () => {

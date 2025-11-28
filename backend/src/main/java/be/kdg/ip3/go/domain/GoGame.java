@@ -78,7 +78,15 @@ public class GoGame {
     public void makeMove(Position position, String playerId) {
         validateGameInProgress();
         validatePlayerTurn(playerId);
+        executeMoveInternal(position);
+    }
 
+    public void makeMoveInternal(Position position, String playerId) {
+        validateGameInProgress();
+        executeMoveInternal(position);
+    }
+
+    private void executeMoveInternal(Position position) {
         Board oldBoard = board;
 
         try {
@@ -111,7 +119,15 @@ public class GoGame {
     public void pass(String playerId) {
         validateGameInProgress();
         validatePlayerTurn(playerId);
+        executePassInternal();
+    }
 
+    public void passInternal(String playerId) {
+        validateGameInProgress();
+        executePassInternal();
+    }
+
+    private void executePassInternal() {
         this.consecutivePasses++;
         this.lastUpdatedAt = LocalDateTime.now();
 
