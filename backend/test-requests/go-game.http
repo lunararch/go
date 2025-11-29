@@ -1,0 +1,413 @@
+### STEP 1: Obtain Player Access Token
+# Get a token for a regular player user
+POST http://localhost:8080/realms/boardgame-realm/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password
+    &client_id=go-game
+    &username=test.player
+    &password=player123
+
+> {%
+    client.global.set("player_token", response.body.access_token);
+    client.log("✅ Player token saved! Expires in: " + response.body.expires_in + " seconds");
+%}
+
+###
+
+### Health Check
+GET http://localhost:8085/actuator/health
+
+###
+
+### STEP 2: Create a New Go Game
+# Creates a new game with two players
+POST http://localhost:8085/api/go_game
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "blackPlayerId": "test-player-1",
+  "whitePlayerId": "test-player-2"
+}
+
+> {%
+    client.global.set("gameId", response.body.gameId);
+    client.log("✅ Game created! Game ID: " + response.body.gameId);
+    client.log("Black player: " + response.body.blackPlayerId);
+    client.log("White player: " + response.body.whitePlayerId);
+%}
+
+###
+
+### STEP 3: Get Game State
+# Retrieves current game state
+GET http://localhost:8085/api/go_game/games/{{gameId}}/state
+Authorization: Bearer {{player_token}}
+
+###
+
+### STEP 4: Make First Move (Black)
+# Black places stone at position (3, 3) - top-left hoshi point
+POST http://localhost:8085/api/go_game/games/{{gameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 3,
+  "col": 3
+}
+
+###
+
+### STEP 5: Make Second Move (White)
+# White places stone at position (15, 15) - bottom-right hoshi point
+POST http://localhost:8085/api/go_game/games/{{gameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 15,
+  "col": 15
+}
+
+###
+
+### Make Move - Center (Black)
+POST http://localhost:8085/api/go_game/games/{{gameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 9,
+  "col": 9
+}
+
+###
+
+### Make Move - Adjacent to Center (White)
+POST http://localhost:8085/api/go_game/games/{{gameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 9,
+  "col": 10
+}
+
+###
+
+### Pass Turn
+# Current player passes their turn
+POST http://localhost:8085/api/go_game/games/{{gameId}}/pass
+Authorization: Bearer {{player_token}}
+
+###
+
+### ==========================================
+### CAPTURE SCENARIO TEST
+### ==========================================
+
+### Create New Game for Capture Test
+POST http://localhost:8085/api/go_game
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "blackPlayerId": "test-player-1",
+  "whitePlayerId": "test-player-2"
+}
+
+> {%
+    client.global.set("captureGameId", response.body.gameId);
+    client.log("✅ Capture test game created: " + response.body.gameId);
+%}
+
+###
+
+### Setup: Black plays (5, 5)
+POST http://localhost:8085/api/go_game/games/{{captureGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 5,
+  "col": 5
+}
+
+###
+
+### Setup: White plays (5, 6) - right of black
+POST http://localhost:8085/api/go_game/games/{{captureGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 5,
+  "col": 6
+}
+
+###
+
+### Setup: Black plays (4, 6) - above white
+POST http://localhost:8085/api/go_game/games/{{captureGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 4,
+  "col": 6
+}
+
+###
+
+### Setup: White plays elsewhere (10, 10)
+POST http://localhost:8085/api/go_game/games/{{captureGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 10,
+  "col": 10
+}
+
+###
+
+### Setup: Black plays (6, 6) - below white (5,6)
+POST http://localhost:8085/api/go_game/games/{{captureGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 6,
+  "col": 6
+}
+
+###
+
+### Setup: White plays elsewhere (11, 11)
+POST http://localhost:8085/api/go_game/games/{{captureGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 11,
+  "col": 11
+}
+
+###
+
+### CAPTURE: Black plays (5, 7) - captures white stone at (5, 6)
+# This should capture the white stone and increment black's capture count
+POST http://localhost:8085/api/go_game/games/{{captureGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 5,
+  "col": 7
+}
+
+> {%
+    client.log("✅ Expected capture! Check blackCaptures should be 1");
+    client.log("White stone at (5,6) should be removed");
+%}
+
+###
+
+### Verify Capture - Get Game State
+GET http://localhost:8085/api/go_game/games/{{captureGameId}}/state
+Authorization: Bearer {{player_token}}
+
+###
+
+### ==========================================
+### KO DETECTION TEST
+### ==========================================
+
+### Create New Game for Ko Test
+POST http://localhost:8085/api/go_game
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "blackPlayerId": "test-player-1",
+  "whitePlayerId": "test-player-2"
+}
+
+> {%
+    client.global.set("koGameId", response.body.gameId);
+    client.log("✅ Ko test game created: " + response.body.gameId);
+%}
+
+###
+
+### Ko Setup: Black (5, 5)
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 5,
+  "col": 5
+}
+
+###
+
+### Ko Setup: White (5, 6)
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 5,
+  "col": 6
+}
+
+###
+
+### Ko Setup: Black (4, 6)
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 4,
+  "col": 6
+}
+
+###
+
+### Ko Setup: White (4, 5)
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 4,
+  "col": 5
+}
+
+###
+
+### Ko Setup: Black (6, 6)
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 6,
+  "col": 6
+}
+
+###
+
+### Ko Setup: White (6, 5)
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 6,
+  "col": 5
+}
+
+###
+
+### Ko Setup: Black (5, 4) - creates ko situation
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 5,
+  "col": 4
+}
+
+> {%
+    client.log("✅ Ko situation created! White stone at (5,5) should be captured");
+%}
+
+###
+
+### Ko Test: White tries immediate recapture at (5, 5) - SHOULD FAIL
+# This should be rejected due to Ko rule
+POST http://localhost:8085/api/go_game/games/{{koGameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 5,
+  "col": 5
+}
+
+> {%
+    client.log("❌ Expected: Ko violation error - immediate recapture not allowed");
+%}
+
+###
+
+### ==========================================
+### ERROR CASES
+### ==========================================
+
+### Error: Invalid Position (out of bounds)
+POST http://localhost:8085/api/go_game/games/{{gameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 19,
+  "col": 19
+}
+
+###
+
+### Error: Occupied Position
+# Try to place stone where one already exists
+POST http://localhost:8085/api/go_game/games/{{gameId}}/moves
+Content-Type: application/json
+Authorization: Bearer {{player_token}}
+
+{
+  "row": 3,
+  "col": 3
+}
+
+###
+
+### Error: Invalid Game ID
+GET http://localhost:8085/api/go_game/games/00000000-0000-0000-0000-000000000000/state
+Authorization: Bearer {{player_token}}
+
+###
+
+### ==========================================
+### GAME END SCENARIO
+### ==========================================
+
+### Pass Turn (Player 1)
+POST http://localhost:8085/api/go_game/games/{{gameId}}/pass
+Authorization: Bearer {{player_token}}
+
+###
+
+### Pass Turn (Player 2) - Game should end after two consecutive passes
+POST http://localhost:8085/api/go_game/games/{{gameId}}/pass
+Authorization: Bearer {{player_token}}
+
+> {%
+    client.log("✅ Both players passed - game should be FINISHED");
+%}
+
+###
+
+### Verify Game Ended
+GET http://localhost:8085/api/go_game/games/{{gameId}}/state
+Authorization: Bearer {{player_token}}
+
+> {%
+    client.log("Check status should be FINISHED");
+%}
+
+###
