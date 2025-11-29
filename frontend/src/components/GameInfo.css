@@ -58,6 +58,22 @@
   border: 1px solid rgba(123, 31, 162, 0.2);
 }
 
+.status.scoring {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+  color: #e65100;
+  border: 1px solid rgba(230, 81, 0, 0.3);
+  animation: scoringPulse 2s infinite;
+}
+
+@keyframes scoringPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 152, 0, 0);
+  }
+}
+
 .your-turn-indicator {
   margin-top: 12px;
   padding: 14px;
@@ -69,6 +85,19 @@
   font-size: 1.1em;
   animation: pulseGlow 2s infinite;
   box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+}
+
+.scoring-indicator {
+  margin-top: 12px;
+  padding: 14px;
+  background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+  color: white;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.1em;
+  animation: pulseGlow 2s infinite;
+  box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
 }
 
 @keyframes pulseGlow {

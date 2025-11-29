@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getGameState, makeMove as apiMakeMove, pass as apiPass, getGameDetails, createGame } from "../services/goApi";
+import { getGameState, makeMove as apiMakeMove, pass as apiPass, resumeGame as apiResumeGame, getGameDetails, createGame } from "../services/goApi";
 import { useState, useEffect } from "react";
 
 const decodeUserId = (jwt: string | null): string | null => {
@@ -105,6 +105,13 @@ export function useGoGame(gameId: string, token?: string | null) {
     },
   });
 
+  const resumeMutation = useMutation({
+    mutationFn: () => apiResumeGame(gameId, token),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+    },
+  });
+
   const board = gameState?.board || [];
   const currentPlayer = gameState?.currentPlayer || "BLACK";
   const status = gameState?.status || "IN_PROGRESS";
@@ -114,7 +121,8 @@ export function useGoGame(gameId: string, token?: string | null) {
   const boardSize = gameState?.boardSize || 19;
   const komi = gameState?.komi || 7.5;
 
-  const isGameOver = status !== "IN_PROGRESS" && status !== "WAITING";
+  const isGameOver = status !== "IN_PROGRESS" && status !== "WAITING" && status !== "SCORING";
+  const isInScoringPhase = status === "SCORING";
 
   const myColor =
     currentUserId === gameDetails?.blackPlayerId
@@ -141,6 +149,7 @@ export function useGoGame(gameId: string, token?: string | null) {
     isLoading: isLoading || createGameMutation.isPending,
     isError: isError && attemptedCreate,
     isGameOver,
+    isInScoringPhase,
     isMyTurn,
     myId: currentUserId,
     myColor,
@@ -148,7 +157,9 @@ export function useGoGame(gameId: string, token?: string | null) {
     gameDetails,
     makeMove: (row: number, col: number) => moveMutation.mutate({ row, col }),
     pass: () => passMutation.mutate(),
+    resumeGame: () => resumeMutation.mutate(),
     isMovePending: moveMutation.isPending,
     isPassPending: passMutation.isPending,
+    isResumePending: resumeMutation.isPending,
   };
 }

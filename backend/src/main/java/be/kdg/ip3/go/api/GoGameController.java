@@ -128,6 +128,24 @@ public class GoGameController {
         return ResponseEntity.ok(GameStateResponse.from(game));
     }
 
+    @PostMapping("/games/{gameId}/resume")
+    public ResponseEntity<GameStateResponse> resumeGame(
+            @PathVariable String gameId,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("Player {} requesting to resume game {}", authenticatedUserId, cleanGameId);
+        
+        GoGame game = goGameService.resumeGame(
+                GameId.of(cleanGameId),
+                authenticatedUserId
+        );
+
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
     @PostMapping("/games/{gameId}/ai/execute-move")
     public ResponseEntity<GameStateResponse> executeAiMove(
             @PathVariable String gameId,

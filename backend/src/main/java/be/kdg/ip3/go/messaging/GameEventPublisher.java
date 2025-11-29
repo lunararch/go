@@ -3,6 +3,7 @@ package be.kdg.ip3.go.messaging;
 import be.kdg.ip3.go.messaging.events.GameEndedEvent;
 import be.kdg.ip3.go.messaging.events.GameStartedEvent;
 import be.kdg.ip3.go.messaging.events.MoveMadeEvent;
+import be.kdg.ip3.go.messaging.events.PassMadeEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -32,6 +33,16 @@ public class GameEventPublisher {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.GO_EXCHANGE,
                 RabbitMQConfig.MOVE_MADE_ROUTING_KEY,
+                event
+        );
+    }
+
+    public void publishPassMade(PassMadeEvent event) {
+        log.info("Publishing PassMadeEvent for game {} (consecutivePasses={}, scoringPhase={})", 
+                event.gameId(), event.consecutivePasses(), event.gameEnteredScoringPhase());
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.GO_EXCHANGE,
+                RabbitMQConfig.PASS_MADE_ROUTING_KEY,
                 event
         );
     }

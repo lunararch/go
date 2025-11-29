@@ -157,9 +157,32 @@ public class GoGame {
     }
 
     private void endGame() {
-        this.status = GameStatus.DRAW;
+        this.status = GameStatus.SCORING;
         this.endedAt = LocalDateTime.now();
-        // TODO: Implement proper territory scoring for winner determination
+    }
+
+    public void resumeGame(String playerId) {
+        if (status != GameStatus.SCORING) {
+            throw new IllegalStateException("Can only resume game from SCORING phase");
+        }
+        if (!isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Only players in the game can resume it");
+        }
+        this.status = GameStatus.IN_PROGRESS;
+        this.consecutivePasses = 0;
+        this.endedAt = null;
+        this.lastUpdatedAt = LocalDateTime.now();
+    }
+
+    public void finalizeGame(GameStatus result) {
+        if (status != GameStatus.SCORING) {
+            throw new IllegalStateException("Can only finalize game from SCORING phase");
+        }
+        if (result != GameStatus.BLACK_WON && result != GameStatus.WHITE_WON && result != GameStatus.DRAW) {
+            throw new IllegalArgumentException("Invalid game result: " + result);
+        }
+        this.status = result;
+        this.lastUpdatedAt = LocalDateTime.now();
     }
 
     private void switchPlayer() {
@@ -167,7 +190,10 @@ public class GoGame {
     }
 
     private void validateGameInProgress() {
-        if (status.isFinished()) {
+        if (!status.isPlayable()) {
+            if (status.isInScoringPhase()) {
+                throw new IllegalStateException("Game is in scoring phase. Resume the game to continue playing.");
+            }
             throw new IllegalStateException("Game is already finished");
         }
     }

@@ -6,6 +6,7 @@ import be.kdg.ip3.go.infrastructure.cache.GameCacheService;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.GameStartedEvent;
 import be.kdg.ip3.go.messaging.events.MoveMadeEvent;
+import be.kdg.ip3.go.messaging.events.PassMadeEvent;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -153,16 +154,55 @@ public class GoGameService {
             throw new IllegalStateException("Player is not part of this game");
         }
 
+        StoneColor color = game.getPlayerColor(playerId);
+        if (color == null) {
+            log.error("Player {} is in game {} but getPlayerColor returned null. Black={}, White={}", 
+                    playerId, gameId.id(), game.getBlackPlayerId(), game.getWhitePlayerId());
+            throw new IllegalStateException("Unable to determine player color");
+        }
+        String playerColor = color.name();
+        
         game.pass(playerId);
 
         gameRepository.save(game);
         cacheService.cacheGame(game);
 
+        boolean enteredScoringPhase = game.getStatus().isInScoringPhase();
+        
+        // Publish pass event
+        PassMadeEvent passEvent = new PassMadeEvent(
+                gameId.id(),
+                playerId,
+                playerColor,
+                game.getConsecutivePasses(),
+                enteredScoringPhase
+        );
+        eventPublisher.publishPassMade(passEvent);
+
         log.info("Pass recorded: game={}, consecutivePasses={}", gameId.id(), game.getConsecutivePasses());
 
-        if (game.getStatus().isFinished()) {
-            log.info("Game {} ended after consecutive passes", gameId.id());
+        if (enteredScoringPhase) {
+            log.info("Game {} entered scoring phase after consecutive passes", gameId.id());
         }
+
+        return game;
+    }
+
+    public GoGame resumeGame(GameId gameId, String playerId) {
+        log.info("Player {} requesting to resume game {}", playerId, gameId.id());
+
+        GoGame game = findById(gameId);
+
+        if (!game.isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+
+        game.resumeGame(playerId);
+
+        gameRepository.save(game);
+        cacheService.cacheGame(game);
+
+        log.info("Game {} resumed from scoring phase", gameId.id());
 
         return game;
     }

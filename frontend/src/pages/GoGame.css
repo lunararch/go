@@ -170,6 +170,62 @@
   box-shadow: none;
 }
 
+.resume-button {
+  padding: 16px 50px;
+  background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.2em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 220px;
+  box-shadow: 0 4px 15px rgba(33, 150, 243, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.resume-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 25px rgba(33, 150, 243, 0.5);
+}
+
+.resume-button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.resume-button:disabled {
+  background: linear-gradient(135deg, #666 0%, #555 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.scoring-message {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+  padding: 25px 30px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(255, 152, 0, 0.3);
+  border: 2px solid #ff9800;
+  max-width: 500px;
+  margin: 0 auto 20px;
+}
+
+.scoring-message h3 {
+  margin: 0 0 15px 0;
+  color: #e65100;
+  font-size: 1.5em;
+}
+
+.scoring-message p {
+  margin: 8px 0;
+  color: #5d4037;
+  font-size: 1em;
+  line-height: 1.5;
+}
+
 .game-over-message {
   background: linear-gradient(135deg, #fff 0%, #f5f5f5 100%);
   padding: 25px 40px;
@@ -177,6 +233,55 @@
   text-align: center;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
   animation: slideIn 0.5s ease;
+}
+
+.scoring-phase-message {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+  padding: 25px 40px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  animation: slideIn 0.5s ease;
+  border: 2px solid #ff9800;
+}
+
+.scoring-phase-message h2 {
+  margin: 0 0 10px 0;
+  color: #e65100;
+  font-size: 1.8em;
+}
+
+.scoring-phase-message p {
+  margin: 0 0 10px 0;
+  color: #5d4037;
+  font-size: 1em;
+  line-height: 1.5;
+}
+
+.resume-button {
+  padding: 12px 28px;
+  background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 1em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+  margin-top: 15px;
+}
+
+.resume-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 152, 0, 0.6);
+}
+
+.resume-button:disabled {
+  background: linear-gradient(135deg, #666 0%, #555 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
 }
 
 @keyframes slideIn {

@@ -1,7 +1,7 @@
 const BASE_URL = "/api/game";
 
 export type StoneColor = "BLACK" | "WHITE" | "EMPTY";
-export type GameStatus = "IN_PROGRESS" | "WAITING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED";
+export type GameStatus = "IN_PROGRESS" | "WAITING" | "SCORING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED";
 
 export interface GameStateResponse {
   gameId: string;
@@ -114,6 +114,15 @@ export async function pass(gameId: string, token?: string | null): Promise<GameS
     headers: getHeaders(token),
   });
   if (!res.ok) throw new Error("Pass failed");
+  return res.json();
+}
+
+export async function resumeGame(gameId: string, token?: string | null): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/resume`, {
+    method: "POST",
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Resume game failed");
   return res.json();
 }
 

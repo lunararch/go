@@ -21,11 +21,13 @@ export default function GameInfo({
   boardSize,
   myColor,
 }: GameInfoProps) {
-  const isGameOver = status !== "IN_PROGRESS";
-  const isMyTurn = currentPlayer === myColor && !isGameOver;
+  const isGameOver = status !== "IN_PROGRESS" && status !== "SCORING";
+  const isInScoringPhase = status === "SCORING";
+  const isMyTurn = currentPlayer === myColor && !isGameOver && !isInScoringPhase;
 
   const formatStatus = (s: string) => {
     if (s === "IN_PROGRESS") return `${currentPlayer}'s Turn`;
+    if (s === "SCORING") return "Scoring Phase";
     return s.replace(/_/g, " ");
   };
 
@@ -35,10 +37,11 @@ export default function GameInfo({
 
       <div className="info-section">
         <h3>Current Turn</h3>
-        <div className={`status ${isGameOver ? "finished" : "in-progress"}`}>
+        <div className={`status ${isGameOver ? "finished" : isInScoringPhase ? "scoring" : "in-progress"}`}>
           {formatStatus(status)}
         </div>
         {isMyTurn && <div className="your-turn-indicator">⚡ Your Turn!</div>}
+        {isInScoringPhase && <div className="scoring-indicator">📊 Mark dead stones</div>}
       </div>
 
       <div className="info-section">
