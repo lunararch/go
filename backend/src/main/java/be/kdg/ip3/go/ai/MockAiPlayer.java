@@ -1,5 +1,7 @@
 package be.kdg.ip3.go.ai;
 
+import be.kdg.ip3.go.api.dto.AiGameStateRequest;
+import be.kdg.ip3.go.api.dto.AiMoveResponse;
 import be.kdg.ip3.go.api.dto.AiMoveResponseDto;
 import be.kdg.ip3.go.domain.*;
 import org.slf4j.Logger;
@@ -10,6 +12,11 @@ import java.util.*;
 
 /**
  * Aggressive AI player for Go using tactical and strategic move selection.
+ * 
+ * This AI can work in two modes:
+ * 1. Direct domain object mode: generateMove(GoGame, StoneColor)
+ * 2. JSON mode: generateMoveFromJson(AiGameStateRequest) - for external AI compatibility
+ * 
  * Priority order:
  * 1. Capture opponent stones (atari and killing moves)
  * 2. Attack weak opponent groups (reduce their liberties)
@@ -56,6 +63,91 @@ public class MockAiPlayer {
                 chosen.position.row(), chosen.position.col(), chosen.score);
 
         return AiMoveResponseDto.move(chosen.position.row(), chosen.position.col());
+    }
+
+    public AiMoveResponse generateMoveFromJson(AiGameStateRequest gameState) {
+        log.info("AI generating move from JSON for game {} ({}x{} board)", 
+                gameState.gameId(), gameState.boardSize(), gameState.boardSize());
+        
+        Board board = convertJsonBoardToDomain(gameState);
+        StoneColor aiColor = gameState.getCurrentPlayerColor();
+        int boardSize = gameState.boardSize();
+        
+        log.info("AI {} generating aggressive move for board size {}", aiColor, boardSize);
+
+        List<MoveCandidate> allValidMoves = findAllValidMoves(board, boardSize, aiColor);
+
+        if (allValidMoves.isEmpty()) {
+            log.info("AI player {} has no valid moves available, will pass", aiColor);
+            return AiMoveResponse.pass("No valid moves available");
+        }
+
+        log.debug("Found {} valid moves for AI", allValidMoves.size());
+
+        allValidMoves.sort((a, b) -> Double.compare(b.score, a.score));
+
+        MoveCandidate chosen;
+        String reasoning;
+
+        if (shouldBlunder(allValidMoves.size())) {
+            int randomIndex = random.nextInt(Math.min(5, allValidMoves.size()));
+            chosen = allValidMoves.get(randomIndex);
+            reasoning = "Exploratory move at position (" + chosen.position.row() + "," + chosen.position.col() + ")";
+            log.info("🎲 AI blundered! Chose move {} instead of best move", randomIndex);
+        } else {
+            chosen = selectFromTopMoves(allValidMoves);
+            reasoning = generateReasoning(chosen, allValidMoves.size());
+        }
+
+        double confidence = calculateConfidence(chosen, allValidMoves);
+
+        log.info("AI chose position ({}, {}) with score={}, confidence={}", 
+                chosen.position.row(), chosen.position.col(), chosen.score, confidence);
+
+        return AiMoveResponse.move(chosen.position.row(), chosen.position.col(), confidence, reasoning);
+    }
+
+    private Board convertJsonBoardToDomain(AiGameStateRequest gameState) {
+        // Use the existing fromStringArray factory method
+        return Board.fromStringArray(gameState.board());
+    }
+
+    private String generateReasoning(MoveCandidate chosen, int totalMoves) {
+        StringBuilder reason = new StringBuilder();
+        reason.append("Selected move at (").append(chosen.position.row())
+              .append(",").append(chosen.position.col()).append(")");
+        
+        if (chosen.score >= 150) {
+            reason.append(" - Capturing move with high tactical value");
+        } else if (chosen.score >= 80) {
+            reason.append(" - Strong attacking/defensive move");
+        } else if (chosen.score >= 40) {
+            reason.append(" - Strategic positioning move");
+        } else if (chosen.score >= 15) {
+            reason.append(" - Opening/influence move");
+        } else {
+            reason.append(" - Best available move");
+        }
+        
+        reason.append(" (score: ").append(String.format("%.1f", chosen.score))
+              .append(", evaluated ").append(totalMoves).append(" moves)");
+        
+        return reason.toString();
+    }
+
+    private double calculateConfidence(MoveCandidate chosen, List<MoveCandidate> allMoves) {
+        if (allMoves.isEmpty() || allMoves.size() == 1) {
+            return 1.0;
+        }
+        
+        double topScore = allMoves.getFirst().score;
+        double secondScore = allMoves.size() > 1 ? allMoves.get(1).score : 0;
+        
+        double scoreDiff = topScore - secondScore;
+        double baseConfidence = Math.min(1.0, chosen.score / 100.0);
+        double diffBonus = Math.min(0.3, scoreDiff / 50.0);
+        
+        return Math.min(1.0, Math.max(0.1, baseConfidence + diffBonus));
     }
 
     private List<MoveCandidate> findAllValidMoves(Board board, int boardSize, StoneColor color) {
