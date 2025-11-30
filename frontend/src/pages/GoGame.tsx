@@ -188,6 +188,10 @@ export default function GoGame() {
                         onCellClick={handleCellClick}
                         disabled={isMovePending || isAiMoveInProgress || isCurrentPlayerAi || (isInScoringPhase && isToggleDeadStonePending)}
                         deadStones={deadStones}
+                        blackTerritory={score?.blackTerritoryPositions}
+                        whiteTerritory={score?.whiteTerritoryPositions}
+                        neutralTerritory={score?.neutralPositions}
+                        showTerritory={isInScoringPhase || isGameOver}
                     />
 
                     <div className="game-controls">

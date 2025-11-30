@@ -272,3 +272,38 @@
     height: 6px;
   }
 }
+
+.go-cell.black-territory {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.go-cell.white-territory {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.go-cell.neutral-territory {
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.territory-marker {
+  position: absolute;
+  width: 35%;
+  height: 35%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+.territory-marker.black {
+  background: rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+}
+
+.territory-marker.white {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
