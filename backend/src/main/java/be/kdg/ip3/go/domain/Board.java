@@ -1,10 +1,12 @@
 package be.kdg.ip3.go.domain;
 
+import lombok.Getter;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.io.Serializable;
 import java.util.*;
 
+@Getter
 @ValueObject
 public class Board implements Serializable {
     private final int size;
@@ -155,14 +157,6 @@ public class Board implements Serializable {
             }
         }
         return true;
-    }
-
-    public int getSize() {
-        return size;
-    }
-
-    public String getBoardHash() {
-        return boardHash;
     }
 
     public StoneColor[][] getGrid() {

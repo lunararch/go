@@ -214,6 +214,21 @@
   background: rgba(0, 0, 0, 0.4);
 }
 
+.stone.dead {
+  opacity: 0.5;
+  filter: grayscale(50%);
+}
+
+.dead-marker {
+  position: absolute;
+  font-size: 2em;
+  font-weight: bold;
+  color: #ff0000;
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+  z-index: 10;
+}
+
 @media (max-width: 1100px) {
   .go-board {
     width: min(80vh, 90vw, 600px);

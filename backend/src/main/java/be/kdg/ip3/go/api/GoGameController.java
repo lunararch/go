@@ -4,6 +4,7 @@ import be.kdg.ip3.go.api.dto.CreateGameRequest;
 import be.kdg.ip3.go.api.dto.GameStateResponse;
 import be.kdg.ip3.go.api.dto.GoGameDto;
 import be.kdg.ip3.go.api.dto.MakeMoveRequest;
+import be.kdg.ip3.go.api.dto.PositionRequest;
 import be.kdg.ip3.go.application.GoAIService;
 import be.kdg.ip3.go.application.GoGameService;
 import be.kdg.ip3.go.domain.GameId;
@@ -139,6 +140,46 @@ public class GoGameController {
         log.info("Player {} requesting to resume game {}", authenticatedUserId, cleanGameId);
         
         GoGame game = goGameService.resumeGame(
+                GameId.of(cleanGameId),
+                authenticatedUserId
+        );
+
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @PostMapping("/games/{gameId}/dead-stones/toggle")
+    public ResponseEntity<GameStateResponse> toggleDeadStone(
+            @PathVariable String gameId,
+            @RequestBody @Valid PositionRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("Player {} toggling dead stone at ({},{}) in game {}", 
+                authenticatedUserId, request.row(), request.col(), cleanGameId);
+        
+        GoGame game = goGameService.toggleDeadStone(
+                GameId.of(cleanGameId),
+                request.row(),
+                request.col(),
+                authenticatedUserId
+        );
+
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @PostMapping("/games/{gameId}/dead-stones/confirm")
+    public ResponseEntity<GameStateResponse> confirmDeadStones(
+            @PathVariable String gameId,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("Player {} confirming dead stones in game {}", authenticatedUserId, cleanGameId);
+        
+        GoGame game = goGameService.confirmDeadStones(
                 GameId.of(cleanGameId),
                 authenticatedUserId
         );

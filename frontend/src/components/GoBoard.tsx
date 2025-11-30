@@ -5,9 +5,10 @@ interface GoBoardProps {
   boardSize: number;
   onCellClick: (row: number, col: number) => void;
   disabled?: boolean;
+  deadStones?: Array<{row: number; col: number}>;
 }
 
-export default function GoBoard({ board, boardSize, onCellClick, disabled }: GoBoardProps) {
+export default function GoBoard({ board, boardSize, onCellClick, disabled, deadStones = [] }: GoBoardProps) {
   const getHoshiPoints = (size: number): [number, number][] => {
     if (size === 19) {
       return [
@@ -34,10 +35,13 @@ export default function GoBoard({ board, boardSize, onCellClick, disabled }: GoB
   const hoshiPoints = getHoshiPoints(boardSize);
   const isHoshi = (row: number, col: number) =>
     hoshiPoints.some(([r, c]) => r === row && c === col);
+  
+  const isDead = (row: number, col: number) =>
+    deadStones.some(ds => ds.row === row && ds.col === col);
 
   const handleClick = (row: number, col: number) => {
     console.log(`Click at (${row}, ${col}), board value: "${board[row]?.[col]}", disabled: ${disabled}`);
-    if (!disabled && board[row]?.[col] === "EMPTY") {
+    if (!disabled) {
       console.log(`Placing stone at (${row}, ${col})`);
       onCellClick(row, col);
     } else {
@@ -78,8 +82,9 @@ export default function GoBoard({ board, boardSize, onCellClick, disabled }: GoB
                 {isHoshi(row, col) && <div className="hoshi-point" />}
 
                 {stone !== "EMPTY" && (
-                  <div className={`stone ${stone.toLowerCase()}`}>
+                  <div className={`stone ${stone.toLowerCase()} ${isDead(row, col) ? "dead" : ""}`}>
                     <div className="stone-inner" />
+                    {isDead(row, col) && <div className="dead-marker">✕</div>}
                   </div>
                 )}
 

@@ -26,6 +26,10 @@ export default function GoGame() {
         consecutivePasses,
         boardSize,
         komi,
+        deadStones,
+        blackPlayerConfirmed,
+        whitePlayerConfirmed,
+        bothPlayersReady,
         isLoading,
         isError,
         isGameOver,
@@ -37,9 +41,13 @@ export default function GoGame() {
         makeMove,
         pass,
         resumeGame,
+        toggleDeadStone,
+        confirmDeadStones,
         isMovePending,
         isPassPending,
         isResumePending,
+        isToggleDeadStonePending,
+        isConfirmDeadStonesPending,
     } = useGoGame(gameId!, token);
 
     const gameState = {
@@ -47,11 +55,15 @@ export default function GoGame() {
         board,
         boardSize,
         currentPlayer: currentPlayer as "BLACK" | "WHITE" | "EMPTY",
-        status: status as "IN_PROGRESS" | "WAITING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED",
+        status: status as "IN_PROGRESS" | "WAITING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED" | "SCORING",
         blackCaptures,
         whiteCaptures,
         komi,
         consecutivePasses,
+        deadStones,
+        blackPlayerConfirmed,
+        whitePlayerConfirmed,
+        bothPlayersReady,
     };
 
     const {
@@ -125,7 +137,9 @@ export default function GoGame() {
     }
 
     const handleCellClick = (row: number, col: number) => {
-        if (isMyTurn && !isMovePending && !isAiMoveInProgress) {
+        if (isInScoringPhase && !isToggleDeadStonePending) {
+            toggleDeadStone(row, col);
+        } else if (isMyTurn && !isMovePending && !isAiMoveInProgress) {
             makeMove(row, col);
         }
     };
@@ -165,7 +179,8 @@ export default function GoGame() {
                         board={board}
                         boardSize={boardSize}
                         onCellClick={handleCellClick}
-                        disabled={!isMyTurn || isMovePending || isAiMoveInProgress || isCurrentPlayerAi || isInScoringPhase}
+                        disabled={isMovePending || isAiMoveInProgress || isCurrentPlayerAi || (isInScoringPhase && isToggleDeadStonePending)}
+                        deadStones={deadStones}
                     />
 
                     <div className="game-controls">
@@ -173,16 +188,32 @@ export default function GoGame() {
                             <>
                                 <div className="scoring-message">
                                     <h3>⚖️ Scoring Phase</h3>
-                                    <p>Dead stone marking is not yet implemented.</p>
-                                    <p>If you want to continue playing, click Resume Game below.</p>
+                                    <p>Click on stones to mark them as dead.</p>
+                                    <p>Once both players confirm, the game will be scored.</p>
+                                    {blackPlayerConfirmed && <p className="confirmed">✓ Black confirmed</p>}
+                                    {whitePlayerConfirmed && <p className="confirmed">✓ White confirmed</p>}
                                 </div>
-                                <button
-                                    onClick={resumeGame}
-                                    disabled={isResumePending}
-                                    className="resume-button"
-                                >
-                                    {isResumePending ? "Resuming..." : "🔄 Resume Game"}
-                                </button>
+                                <div className="scoring-actions">
+                                    <button
+                                        onClick={confirmDeadStones}
+                                        disabled={isConfirmDeadStonesPending}
+                                        className="confirm-button"
+                                    >
+                                        {isConfirmDeadStonesPending ? "Confirming..." : "✓ Confirm Dead Stones"}
+                                    </button>
+                                    <button
+                                        onClick={resumeGame}
+                                        disabled={isResumePending}
+                                        className="resume-button"
+                                    >
+                                        {isResumePending ? "Resuming..." : "🔄 Resume Game"}
+                                    </button>
+                                </div>
+                                {bothPlayersReady && (
+                                    <div className="both-ready-message">
+                                        <p>✓ Both players ready! Scoring will be calculated soon...</p>
+                                    </div>
+                                )}
                             </>
                         ) : (
                             <>

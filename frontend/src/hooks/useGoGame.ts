@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getGameState, makeMove as apiMakeMove, pass as apiPass, resumeGame as apiResumeGame, getGameDetails, createGame } from "../services/goApi";
+import { getGameState, makeMove as apiMakeMove, pass as apiPass, resumeGame as apiResumeGame, getGameDetails, createGame, toggleDeadStone as apiToggleDeadStone, confirmDeadStones as apiConfirmDeadStones } from "../services/goApi";
 import { useState, useEffect } from "react";
 
 const decodeUserId = (jwt: string | null): string | null => {
@@ -42,7 +42,7 @@ export function useGoGame(gameId: string, token?: string | null) {
     enabled: !!gameId && !!token,
     refetchInterval: (query) => {
       const data = query.state.data;
-      return data?.status === "IN_PROGRESS" ? 1000 : false;
+      return data?.status === "IN_PROGRESS" || data?.status === "SCORING" ? 1000 : false;
     },
     refetchOnWindowFocus: true,
     retry: 1,
@@ -112,6 +112,21 @@ export function useGoGame(gameId: string, token?: string | null) {
     },
   });
 
+  const toggleDeadStoneMutation = useMutation({
+    mutationFn: ({ row, col }: { row: number; col: number }) =>
+      apiToggleDeadStone(gameId, row, col, token),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+    },
+  });
+
+  const confirmDeadStonesMutation = useMutation({
+    mutationFn: () => apiConfirmDeadStones(gameId, token),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+    },
+  });
+
   const board = gameState?.board || [];
   const currentPlayer = gameState?.currentPlayer || "BLACK";
   const status = gameState?.status || "IN_PROGRESS";
@@ -120,6 +135,10 @@ export function useGoGame(gameId: string, token?: string | null) {
   const consecutivePasses = gameState?.consecutivePasses || 0;
   const boardSize = gameState?.boardSize || 19;
   const komi = gameState?.komi || 7.5;
+  const deadStones = gameState?.deadStones || [];
+  const blackPlayerConfirmed = gameState?.blackPlayerConfirmed || false;
+  const whitePlayerConfirmed = gameState?.whitePlayerConfirmed || false;
+  const bothPlayersReady = gameState?.bothPlayersReady || false;
 
   const isGameOver = status !== "IN_PROGRESS" && status !== "WAITING" && status !== "SCORING";
   const isInScoringPhase = status === "SCORING";
@@ -146,6 +165,10 @@ export function useGoGame(gameId: string, token?: string | null) {
     consecutivePasses,
     boardSize,
     komi,
+    deadStones,
+    blackPlayerConfirmed,
+    whitePlayerConfirmed,
+    bothPlayersReady,
     isLoading: isLoading || createGameMutation.isPending,
     isError: isError && attemptedCreate,
     isGameOver,
@@ -158,8 +181,12 @@ export function useGoGame(gameId: string, token?: string | null) {
     makeMove: (row: number, col: number) => moveMutation.mutate({ row, col }),
     pass: () => passMutation.mutate(),
     resumeGame: () => resumeMutation.mutate(),
+    toggleDeadStone: (row: number, col: number) => toggleDeadStoneMutation.mutate({ row, col }),
+    confirmDeadStones: () => confirmDeadStonesMutation.mutate(),
     isMovePending: moveMutation.isPending,
     isPassPending: passMutation.isPending,
     isResumePending: resumeMutation.isPending,
+    isToggleDeadStonePending: toggleDeadStoneMutation.isPending,
+    isConfirmDeadStonesPending: confirmDeadStonesMutation.isPending,
   };
 }

@@ -13,6 +13,10 @@ export interface GameStateResponse {
   whiteCaptures: number;
   komi: number;
   consecutivePasses: number;
+  deadStones: Array<{row: number; col: number}>;
+  blackPlayerConfirmed: boolean;
+  whitePlayerConfirmed: boolean;
+  bothPlayersReady: boolean;
 }
 
 export interface GoGameDto {
@@ -123,6 +127,30 @@ export async function resumeGame(gameId: string, token?: string | null): Promise
     headers: getHeaders(token),
   });
   if (!res.ok) throw new Error("Resume game failed");
+  return res.json();
+}
+
+export async function toggleDeadStone(
+  gameId: string,
+  row: number,
+  col: number,
+  token?: string | null
+): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/dead-stones/toggle`, {
+    method: "POST",
+    headers: getHeaders(token),
+    body: JSON.stringify({ row, col }),
+  });
+  if (!res.ok) throw new Error("Toggle dead stone failed");
+  return res.json();
+}
+
+export async function confirmDeadStones(gameId: string, token?: string | null): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/dead-stones/confirm`, {
+    method: "POST",
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Confirm dead stones failed");
   return res.json();
 }
 

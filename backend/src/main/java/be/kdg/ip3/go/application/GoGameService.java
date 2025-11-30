@@ -84,7 +84,10 @@ public class GoGameService {
                 0,
                 new Board(boardSize).getBoardHash(),
                 0,
-                0
+                0,
+                new DeadStones(),
+                false,
+                false
         );
 
         try {
@@ -203,6 +206,50 @@ public class GoGameService {
         cacheService.cacheGame(game);
 
         log.info("Game {} resumed from scoring phase", gameId.id());
+
+        return game;
+    }
+
+    public GoGame toggleDeadStone(GameId gameId, int row, int col, String playerId) {
+        log.info("Player {} toggling dead stone at ({},{}) in game {}", playerId, row, col, gameId.id());
+
+        GoGame game = findById(gameId);
+
+        if (!game.isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+
+        Position position = Position.of(row, col);
+        game.toggleDeadStone(position, playerId);
+
+        gameRepository.save(game);
+        cacheService.cacheGame(game);
+
+        log.info("Dead stone toggled at ({},{}) in game {}", row, col, gameId.id());
+
+        return game;
+    }
+
+    public GoGame confirmDeadStones(GameId gameId, String playerId) {
+        log.info("Player {} confirming dead stones in game {}", playerId, gameId.id());
+
+        GoGame game = findById(gameId);
+
+        if (!game.isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+
+        game.confirmDeadStones(playerId);
+
+        gameRepository.save(game);
+        cacheService.cacheGame(game);
+
+        log.info("Player {} confirmed dead stones in game {}", playerId, gameId.id());
+
+        if (game.areBothPlayersReady()) {
+            log.info("Both players confirmed dead stones in game {}. Ready for scoring.", gameId.id());
+            // TODO: Implement automatic scoring (US19, US20)
+        }
 
         return game;
     }
