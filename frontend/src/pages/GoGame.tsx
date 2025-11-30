@@ -1,6 +1,7 @@
 import {useParams} from "react-router-dom";
 import {useKeycloak} from "../context/KeycloakContext";
 import {useGoGame} from "../hooks/useGoGame";
+import {useGoScore} from "../hooks/useGoScore";
 import {useArcOverlay} from "../services/arc-overlay-sdk";
 import {useGoAi} from "../hooks/useGoAi";
 import GoBoard from "../components/GoBoard";
@@ -81,6 +82,12 @@ export default function GoGame() {
         whitePlayerId: gameDetails?.whitePlayerId,
         token,
     });
+
+    const { score, isScoreLoading } = useGoScore(
+        gameId!,
+        token,
+        isInScoringPhase || isGameOver
+    );
 
     const goBackToPlatform = () => {
         if (isEmbedded) {
@@ -193,6 +200,35 @@ export default function GoGame() {
                                     {blackPlayerConfirmed && <p className="confirmed">✓ Black confirmed</p>}
                                     {whitePlayerConfirmed && <p className="confirmed">✓ White confirmed</p>}
                                 </div>
+                                
+                                {score && !isScoreLoading && (
+                                    <div className="score-preview">
+                                        <h4>📊 Score Preview (Chinese Rules)</h4>
+                                        <div className="score-details">
+                                            <div className="score-row">
+                                                <span className="score-label">⚫ Black:</span>
+                                                <span className="score-value">{score.blackScore}</span>
+                                                <span className="score-breakdown">
+                                                    ({score.blackStones} stones + {score.blackTerritory} territory)
+                                                </span>
+                                            </div>
+                                            <div className="score-row">
+                                                <span className="score-label">⚪ White:</span>
+                                                <span className="score-value">{score.whiteScore}</span>
+                                                <span className="score-breakdown">
+                                                    ({score.whiteStones} stones + {score.whiteTerritory} territory + {score.komi} komi)
+                                                </span>
+                                            </div>
+                                            <div className="score-winner">
+                                                {score.winner !== "DRAW" 
+                                                    ? `${score.winner === "BLACK" ? "⚫" : "⚪"} ${score.winner} leads by ${score.scoreDifference} points`
+                                                    : "🤝 Game is tied"
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div className="scoring-actions">
                                     <button
                                         onClick={confirmDeadStones}
@@ -257,8 +293,30 @@ export default function GoGame() {
 
                         {isGameOver && (
                             <div className="game-over-message">
-                                <h2>Game Over!</h2>
-                                <p>{status.replace("_", " ")}</p>
+                                <h2>🏆 Game Over!</h2>
+                                <p className="game-result">{status.replace("_", " ")}</p>
+                                
+                                {score && (
+                                    <div className="final-score">
+                                        <h4>Final Score (Chinese Rules)</h4>
+                                        <div className="score-details">
+                                            <div className="score-row">
+                                                <span className="score-label">⚫ Black:</span>
+                                                <span className="score-value">{score.blackScore}</span>
+                                            </div>
+                                            <div className="score-row">
+                                                <span className="score-label">⚪ White:</span>
+                                                <span className="score-value">{score.whiteScore}</span>
+                                            </div>
+                                            <div className="score-difference">
+                                                {score.winner !== "DRAW" 
+                                                    ? `${score.winner === "BLACK" ? "⚫ Black" : "⚪ White"} wins by ${score.scoreDifference} points`
+                                                    : "🤝 The game is a draw"
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>

@@ -167,3 +167,29 @@ export async function executeAiMove(gameId: string, token?: string | null): Prom
   }
   return res.json();
 }
+
+export interface ScoreResponse {
+  blackScore: number;
+  whiteScore: number;
+  blackTerritory: number;
+  whiteTerritory: number;
+  blackStones: number;
+  whiteStones: number;
+  blackDeadStonesCaptured: number;
+  whiteDeadStonesCaptured: number;
+  komi: number;
+  winner: string;
+  scoreDifference: number;
+  blackTerritoryPositions: Array<{row: number; col: number}>;
+  whiteTerritoryPositions: Array<{row: number; col: number}>;
+  neutralPositions: Array<{row: number; col: number}>;
+  deadStones: Array<{row: number; col: number; originalColor: string}>;
+}
+
+export async function getScore(gameId: string, token?: string | null): Promise<ScoreResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/score`, {
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to get score");
+  return res.json();
+}

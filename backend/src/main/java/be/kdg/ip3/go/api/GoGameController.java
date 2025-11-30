@@ -5,11 +5,13 @@ import be.kdg.ip3.go.api.dto.GameStateResponse;
 import be.kdg.ip3.go.api.dto.GoGameDto;
 import be.kdg.ip3.go.api.dto.MakeMoveRequest;
 import be.kdg.ip3.go.api.dto.PositionRequest;
+import be.kdg.ip3.go.api.dto.ScoreResponse;
 import be.kdg.ip3.go.application.GoAIService;
 import be.kdg.ip3.go.application.GoGameService;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.domain.GoGame;
 import be.kdg.ip3.go.domain.Position;
+import be.kdg.ip3.go.domain.scoring.ScoringResult;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -200,5 +202,16 @@ public class GoGameController {
         GoGame game = goAIService.requestAndExecuteAiMove(GameId.of(cleanGameId));
         
         return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @GetMapping("/games/{gameId}/score")
+    public ResponseEntity<ScoreResponse> getScore(@PathVariable String gameId) {
+        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
+        
+        log.info("Getting score for game {}", cleanGameId);
+        
+        ScoringResult result = goGameService.calculateScore(GameId.of(cleanGameId));
+        
+        return ResponseEntity.ok(ScoreResponse.from(result));
     }
 }

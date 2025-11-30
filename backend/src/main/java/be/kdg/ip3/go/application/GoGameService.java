@@ -1,6 +1,8 @@
 package be.kdg.ip3.go.application;
 
 import be.kdg.ip3.go.domain.*;
+import be.kdg.ip3.go.domain.scoring.ChineseScoring;
+import be.kdg.ip3.go.domain.scoring.ScoringResult;
 import be.kdg.ip3.go.exceptions.GameNotFoundException;
 import be.kdg.ip3.go.infrastructure.cache.GameCacheService;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
@@ -24,6 +26,7 @@ public class GoGameService {
     private final GoGameRepository gameRepository;
     private final GameCacheService cacheService;
     private final GameEventPublisher eventPublisher;
+    private final ChineseScoring chineseScoring;
 
     public GoGameService(GoGameRepository gameRepository,
                          GameCacheService cacheService,
@@ -31,6 +34,7 @@ public class GoGameService {
         this.gameRepository = gameRepository;
         this.cacheService = cacheService;
         this.eventPublisher = eventPublisher;
+        this.chineseScoring = new ChineseScoring();
     }
 
     public GoGame createGame(String blackPlayerId, String whitePlayerId, int boardSize, double komi) {
@@ -247,11 +251,42 @@ public class GoGameService {
         log.info("Player {} confirmed dead stones in game {}", playerId, gameId.id());
 
         if (game.areBothPlayersReady()) {
-            log.info("Both players confirmed dead stones in game {}. Ready for scoring.", gameId.id());
-            // TODO: Implement automatic scoring (US19, US20)
+            log.info("Both players confirmed dead stones in game {}. Calculating final score.", gameId.id());
+            ScoringResult result = calculateScore(gameId);
+            
+            if (result.winner() == StoneColor.BLACK) {
+                game.finalizeGame(GameStatus.BLACK_WON);
+            } else if (result.winner() == StoneColor.WHITE) {
+                game.finalizeGame(GameStatus.WHITE_WON);
+            } else {
+                game.finalizeGame(GameStatus.DRAW);
+            }
+            
+            gameRepository.save(game);
+            cacheService.cacheGame(game);
+            
+            log.info("Game {} finalized. Winner: {}, Score: Black {} - White {}", 
+                    gameId.id(), result.winner(), result.blackScore(), result.whiteScore());
         }
 
         return game;
+    }
+
+    public ScoringResult calculateScore(GameId gameId) {
+        GoGame game = findById(gameId);
+        
+        log.info("Calculating Chinese score for game {}", gameId.id());
+        
+        ScoringResult result = chineseScoring.calculate(
+                game.getBoard(),
+                game.getDeadStones(),
+                game.getKomi()
+        );
+        
+        log.info("Score calculated for game {}: Black={}, White={}, Winner={}", 
+                gameId.id(), result.blackScore(), result.whiteScore(), result.winner());
+        
+        return result;
     }
 
     public GoGame findById(GameId gameId) {
