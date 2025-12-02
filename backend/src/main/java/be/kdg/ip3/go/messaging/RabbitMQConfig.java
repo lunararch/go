@@ -11,16 +11,29 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
+    public static final String GAME_EVENTS_EXCHANGE = "game.events.topic";
+    
     public static final String GO_EXCHANGE = "go.exchange";
+    
     public static final String GAME_STARTED_QUEUE = "go.game.started";
     public static final String MOVE_MADE_QUEUE = "go.move.made";
     public static final String PASS_MADE_QUEUE = "go.pass.made";
     public static final String GAME_ENDED_QUEUE = "go.game.ended";
 
+    public static final String ROUTING_KEY_GAME_STARTED = "game.go.game_started";
+    public static final String ROUTING_KEY_MOVE_MADE = "game.go.move_made";
+    public static final String ROUTING_KEY_PASS_MADE = "game.go.pass_made";
+    public static final String ROUTING_KEY_GAME_ENDED = "game.go.game_ended";
+
     public static final String GAME_STARTED_ROUTING_KEY = "go.game.started";
     public static final String MOVE_MADE_ROUTING_KEY = "go.move.made";
     public static final String PASS_MADE_ROUTING_KEY = "go.pass.made";
     public static final String GAME_ENDED_ROUTING_KEY = "go.game.ended";
+
+    @Bean
+    public TopicExchange gameEventsExchange() {
+        return new TopicExchange(GAME_EVENTS_EXCHANGE, true, false);
+    }
 
     @Bean
     public TopicExchange goExchange() {

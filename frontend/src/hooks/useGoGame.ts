@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getGameState, makeMove as apiMakeMove, pass as apiPass, resumeGame as apiResumeGame, getGameDetails, createGame, toggleDeadStone as apiToggleDeadStone, confirmDeadStones as apiConfirmDeadStones } from "../services/goApi";
+import { getGameState, makeMove as apiMakeMove, pass as apiPass, resumeGame as apiResumeGame, getGameDetails, createGame, toggleDeadStone as apiToggleDeadStone, confirmDeadStones as apiConfirmDeadStones, resign as apiResign } from "../services/goApi";
 import { useState, useEffect } from "react";
 
 const decodeUserId = (jwt: string | null): string | null => {
@@ -58,7 +58,7 @@ export function useGoGame(gameId: string, token?: string | null) {
       console.log('Black player:', blackPlayerId, 'White player:', whitePlayerId);
       
       return createGame({
-        gameId: gameId.startsWith('lobby-') ? gameId.replace('lobby-', '') : gameId,
+        gameId: gameId,
         blackPlayerId,
         whitePlayerId,
       }, token);
@@ -127,6 +127,13 @@ export function useGoGame(gameId: string, token?: string | null) {
     },
   });
 
+  const resignMutation = useMutation({
+    mutationFn: () => apiResign(gameId, token),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+    },
+  });
+
   const board = gameState?.board || [];
   const currentPlayer = gameState?.currentPlayer || "BLACK";
   const status = gameState?.status || "IN_PROGRESS";
@@ -183,10 +190,12 @@ export function useGoGame(gameId: string, token?: string | null) {
     resumeGame: () => resumeMutation.mutate(),
     toggleDeadStone: (row: number, col: number) => toggleDeadStoneMutation.mutate({ row, col }),
     confirmDeadStones: () => confirmDeadStonesMutation.mutate(),
+    resign: () => resignMutation.mutate(),
     isMovePending: moveMutation.isPending,
     isPassPending: passMutation.isPending,
     isResumePending: resumeMutation.isPending,
     isToggleDeadStonePending: toggleDeadStoneMutation.isPending,
     isConfirmDeadStonesPending: confirmDeadStonesMutation.isPending,
+    isResignPending: resignMutation.isPending,
   };
 }

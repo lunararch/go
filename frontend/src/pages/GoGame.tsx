@@ -44,11 +44,13 @@ export default function GoGame() {
         resumeGame,
         toggleDeadStone,
         confirmDeadStones,
+        resign,
         isMovePending,
         isPassPending,
         isResumePending,
         isToggleDeadStonePending,
         isConfirmDeadStonesPending,
+        isResignPending,
     } = useGoGame(gameId!, token);
 
     const gameState = {
@@ -154,6 +156,14 @@ export default function GoGame() {
     const handlePass = () => {
         if (isMyTurn && !isPassPending && !isAiMoveInProgress) {
             pass();
+        }
+    };
+
+    const handleResign = () => {
+        if (!isGameOver && !isResignPending) {
+            if (window.confirm("Are you sure you want to resign? This will end the game and your opponent will win.")) {
+                resign();
+            }
         }
     };
 
@@ -263,6 +273,13 @@ export default function GoGame() {
                                     className="pass-button"
                                 >
                                     {isPassPending ? "Passing..." : "Pass"}
+                                </button>
+                                <button
+                                    onClick={handleResign}
+                                    disabled={isGameOver || isResignPending}
+                                    className="resign-button"
+                                >
+                                    {isResignPending ? "Resigning..." : "🏳️ Resign"}
                                 </button>
                             </>
                         )}

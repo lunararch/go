@@ -154,6 +154,15 @@ export async function confirmDeadStones(gameId: string, token?: string | null): 
   return res.json();
 }
 
+export async function resign(gameId: string, token?: string | null): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/resign`, {
+    method: "POST",
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Resign failed");
+  return res.json();
+}
+
 export async function executeAiMove(gameId: string, token?: string | null): Promise<GameStateResponse> {
   console.log(`API executeAiMove: gameId=${gameId}`);
   const res = await fetch(`${BASE_URL}/games/${gameId}/ai/execute-move`, {

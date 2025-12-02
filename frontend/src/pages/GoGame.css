@@ -202,6 +202,37 @@
   box-shadow: none;
 }
 
+.resign-button {
+  padding: 16px 40px;
+  background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 160px;
+  box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+  letter-spacing: 1px;
+}
+
+.resign-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 25px rgba(244, 67, 54, 0.5);
+}
+
+.resign-button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.resign-button:disabled {
+  background: linear-gradient(135deg, #666 0%, #555 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
 .scoring-message {
   background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
   padding: 25px 30px;

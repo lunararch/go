@@ -200,6 +200,19 @@ public class GoGame {
         this.lastUpdatedAt = LocalDateTime.now();
     }
 
+    public void resign(String playerId) {
+        if (status.isFinished()) {
+            throw new IllegalStateException("Game is already finished");
+        }
+        if (!isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+        
+        this.status = GameStatus.RESIGNED;
+        this.endedAt = LocalDateTime.now();
+        this.lastUpdatedAt = LocalDateTime.now();
+    }
+
     public void toggleDeadStone(Position position, String playerId) {
         if (status != GameStatus.SCORING) {
             throw new IllegalStateException("Can only mark dead stones during SCORING phase");

@@ -26,14 +26,17 @@ public class GoGameService {
     private final GoGameRepository gameRepository;
     private final GameCacheService cacheService;
     private final GameEventPublisher eventPublisher;
+    private final GameEndService gameEndService;
     private final ChineseScoring chineseScoring;
 
     public GoGameService(GoGameRepository gameRepository,
                          GameCacheService cacheService,
-                         GameEventPublisher eventPublisher) {
+                         GameEventPublisher eventPublisher,
+                         GameEndService gameEndService) {
         this.gameRepository = gameRepository;
         this.cacheService = cacheService;
         this.eventPublisher = eventPublisher;
+        this.gameEndService = gameEndService;
         this.chineseScoring = new ChineseScoring();
     }
 
@@ -176,7 +179,6 @@ public class GoGameService {
 
         boolean enteredScoringPhase = game.getStatus().isInScoringPhase();
         
-        // Publish pass event
         PassMadeEvent passEvent = new PassMadeEvent(
                 gameId.id(),
                 playerId,
@@ -265,9 +267,37 @@ public class GoGameService {
             gameRepository.save(game);
             cacheService.cacheGame(game);
             
+            gameEndService.handleGameFinished(game, result);
+            
             log.info("Game {} finalized. Winner: {}, Score: Black {} - White {}", 
                     gameId.id(), result.winner(), result.blackScore(), result.whiteScore());
         }
+
+        return game;
+    }
+
+    public GoGame resign(GameId gameId, String playerId) {
+        log.info("Player {} resigning from game {}", playerId, gameId.id());
+
+        GoGame game = findById(gameId);
+
+        if (!game.isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+
+        if (game.getStatus().isFinished()) {
+            throw new IllegalStateException("Game is already finished");
+        }
+
+        game.resign(playerId);
+
+        gameRepository.save(game);
+        cacheService.cacheGame(game);
+
+        gameEndService.handleResignation(game, playerId);
+
+        log.info("Player {} resigned from game {}. Game status: {}", 
+                playerId, gameId.id(), game.getStatus());
 
         return game;
     }
