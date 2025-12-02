@@ -30,7 +30,7 @@ public class MockAiPlayer {
 
     private static final Logger log = LoggerFactory.getLogger(MockAiPlayer.class);
     private static final Random random = new Random();
-    private static final double BLUNDER_PROBABILITY = 0.03; // Reduced from 0.10 - much less likely to blunder
+    private static final double BLUNDER_PROBABILITY = 0.03;
 
     public AiMoveResponseDto generateMove(GoGame game, StoneColor aiColor) {
         Board board = game.getBoard();
@@ -108,7 +108,6 @@ public class MockAiPlayer {
     }
 
     private Board convertJsonBoardToDomain(AiGameStateRequest gameState) {
-        // Use the existing fromStringArray factory method
         return Board.fromStringArray(gameState.board());
     }
 
@@ -191,7 +190,6 @@ public class MockAiPlayer {
                     visitedGroups.addAll(group.getStones());
                     
                     Set<Position> liberties = group.getLiberties(board);
-                    // Group is in atari if it has exactly 1 liberty
                     if (liberties.size() == 1) {
                         atariPoints.addAll(liberties);
                     }
@@ -213,7 +211,6 @@ public class MockAiPlayer {
                     visitedGroups.addAll(group.getStones());
                     
                     Set<Position> liberties = group.getLiberties(board);
-                    // Weak group has 2-3 liberties - attack potential
                     if (liberties.size() >= 2 && liberties.size() <= 3) {
                         weakLiberties.addAll(liberties);
                     }
@@ -299,7 +296,6 @@ public class MockAiPlayer {
             score -= 15.0; // Avoid dangerous contact without purpose
         }
 
-        // Small random factor for variety (reduced for more consistent play)
         score += random.nextDouble() * 1.5;
 
         return score;
@@ -318,7 +314,6 @@ public class MockAiPlayer {
                 Set<Position> oldLiberties = oldBoard.getGroup(adjacent).getLiberties(oldBoard);
                 Set<Position> newLiberties = opponentGroup.getLiberties(newBoard);
                 
-                // Check if we just put them in atari
                 if (newLiberties.size() == 1 && oldLiberties.size() > 1) {
                     atariCount++;
                 }
@@ -353,7 +348,6 @@ public class MockAiPlayer {
             }
         }
         
-        // Connecting multiple groups is valuable
         if (adjacentOwnGroupsBefore.size() >= 2) {
             return 20 * adjacentOwnGroupsBefore.size();
         }
@@ -377,11 +371,11 @@ public class MockAiPlayer {
                 
                 StoneColor stone = board.getStoneAt(nearby);
                 if (stone == color) {
-                    influence += weight * 3; // Own stones increase influence
+                    influence += weight * 3;
                 } else if (stone == color.opposite()) {
-                    influence -= weight * 2; // Opponent stones are contested
+                    influence -= weight * 2;
                 } else {
-                    influence += weight * 0.5; // Empty space is potential territory
+                    influence += weight * 0.5;
                 }
             }
         }
@@ -405,9 +399,8 @@ public class MockAiPlayer {
             }
         }
         
-        // If opponent has more stones nearby, this is an invasion
         if (opponentNearby > ownNearby + 2 && opponentNearby >= 3) {
-            return 20.0; // Reward invading opponent territory
+            return 20.0;
         }
         
         return 0;
@@ -442,7 +435,6 @@ public class MockAiPlayer {
     }
 
     private boolean isGoodOpeningMove(Position pos, int boardSize) {
-        // In opening, prefer the 3rd and 4th lines
         int row = pos.row();
         int col = pos.col();
         int thirdLine = 2;

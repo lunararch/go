@@ -26,11 +26,6 @@ public class GameEventPublisher {
                 RabbitMQConfig.ROUTING_KEY_GAME_STARTED,
                 event
         );
-        rabbitTemplate.convertAndSend(
-                RabbitMQConfig.GO_EXCHANGE,
-                RabbitMQConfig.GAME_STARTED_ROUTING_KEY,
-                event
-        );
     }
 
     public void publishMoveMade(MoveMadeEvent event) {
@@ -38,11 +33,6 @@ public class GameEventPublisher {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.GAME_EVENTS_EXCHANGE,
                 RabbitMQConfig.ROUTING_KEY_MOVE_MADE,
-                event
-        );
-        rabbitTemplate.convertAndSend(
-                RabbitMQConfig.GO_EXCHANGE,
-                RabbitMQConfig.MOVE_MADE_ROUTING_KEY,
                 event
         );
     }
@@ -55,11 +45,6 @@ public class GameEventPublisher {
                 RabbitMQConfig.ROUTING_KEY_PASS_MADE,
                 event
         );
-        rabbitTemplate.convertAndSend(
-                RabbitMQConfig.GO_EXCHANGE,
-                RabbitMQConfig.PASS_MADE_ROUTING_KEY,
-                event
-        );
     }
 
     public void publishGameEnded(GameEndedEvent event) {
@@ -68,11 +53,6 @@ public class GameEventPublisher {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.GAME_EVENTS_EXCHANGE,
                 RabbitMQConfig.ROUTING_KEY_GAME_ENDED,
-                event
-        );
-        rabbitTemplate.convertAndSend(
-                RabbitMQConfig.GO_EXCHANGE,
-                RabbitMQConfig.GAME_ENDED_ROUTING_KEY,
                 event
         );
     }

@@ -6,6 +6,7 @@ import be.kdg.ip3.go.api.dto.AiMoveResponse;
 import be.kdg.ip3.go.application.GoGameService;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.domain.GoGame;
+import be.kdg.ip3.go.domain.Position;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -98,9 +99,6 @@ public class GoAiController {
      *   "pass": false,
      *   "resign": false
      * }
-     * 
-     * This is mainly for documentation/testing purposes.
-     * The actual move execution should go through the main game controller.
      */
     @PostMapping("/games/{gameId}/validate-move")
     public ResponseEntity<ValidationResponse> validateMove(
@@ -133,14 +131,14 @@ public class GoAiController {
                     "Move out of bounds: (" + row + "," + col + ")"));
         }
         
-        if (!game.getBoard().getStoneAt(be.kdg.ip3.go.domain.Position.of(row, col)).isEmpty()) {
+        if (!game.getBoard().getStoneAt(Position.of(row, col)).isEmpty()) {
             return ResponseEntity.ok(new ValidationResponse(false, 
                     "Position (" + row + "," + col + ") is already occupied"));
         }
         
         try {
             game.getBoard().withMove(
-                    be.kdg.ip3.go.domain.Position.of(row, col), 
+                    Position.of(row, col),
                     game.getCurrentPlayer()
             );
             return ResponseEntity.ok(new ValidationResponse(true, "Move is valid"));
