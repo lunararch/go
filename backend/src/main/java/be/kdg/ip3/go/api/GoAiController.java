@@ -98,9 +98,6 @@ public class GoAiController {
      *   "pass": false,
      *   "resign": false
      * }
-     * 
-     * This is mainly for documentation/testing purposes.
-     * The actual move execution should go through the main game controller.
      */
     @PostMapping("/games/{gameId}/validate-move")
     public ResponseEntity<ValidationResponse> validateMove(
