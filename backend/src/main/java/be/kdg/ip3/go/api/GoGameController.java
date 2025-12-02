@@ -4,11 +4,14 @@ import be.kdg.ip3.go.api.dto.CreateGameRequest;
 import be.kdg.ip3.go.api.dto.GameStateResponse;
 import be.kdg.ip3.go.api.dto.GoGameDto;
 import be.kdg.ip3.go.api.dto.MakeMoveRequest;
+import be.kdg.ip3.go.api.dto.PositionRequest;
+import be.kdg.ip3.go.api.dto.ScoreResponse;
 import be.kdg.ip3.go.application.GoAIService;
 import be.kdg.ip3.go.application.GoGameService;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.domain.GoGame;
 import be.kdg.ip3.go.domain.Position;
+import be.kdg.ip3.go.domain.scoring.ScoringResult;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,9 +47,6 @@ public class GoGameController {
             GoGame game;
             if (request.gameId() != null && !request.gameId().isBlank()) {
                 String gameIdStr = request.gameId();
-                if (gameIdStr.startsWith("lobby-")) {
-                    gameIdStr = gameIdStr.substring(6);
-                }
                 log.info("Creating game with ID: {}", gameIdStr);
                 game = goGameService.createGame(
                         GameId.of(gameIdStr),
@@ -74,17 +74,15 @@ public class GoGameController {
 
     @GetMapping("/games/{gameId}")
     public ResponseEntity<GoGameDto> getGame(@PathVariable String gameId) {
-        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
-        log.info("Getting game with ID: {}", cleanGameId);
-        GoGame game = goGameService.findById(GameId.of(cleanGameId));
+        log.info("Getting game with ID: {}", gameId);
+        GoGame game = goGameService.findById(GameId.of(gameId));
         return ResponseEntity.ok(GoGameDto.from(game));
     }
 
     @GetMapping("/games/{gameId}/state")
     public ResponseEntity<GameStateResponse> getGameState(@PathVariable String gameId) {
-        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
-        log.info("Getting game state for ID: {}", cleanGameId);
-        GoGame game = goGameService.findById(GameId.of(cleanGameId));
+        log.info("Getting game state for ID: {}", gameId);
+        GoGame game = goGameService.findById(GameId.of(gameId));
         return ResponseEntity.ok(GameStateResponse.from(game));
     }
 
@@ -94,15 +92,14 @@ public class GoGameController {
             @Valid @RequestBody MakeMoveRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         
-        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
         String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
         Position position = Position.of(request.row(), request.col());
         
         log.info("Making move at ({}, {}) for game {} by user {}", 
-                request.row(), request.col(), cleanGameId, authenticatedUserId);
+                request.row(), request.col(), gameId, authenticatedUserId);
         
         GoGame game = goGameService.makeMove(
-                GameId.of(cleanGameId),
+                GameId.of(gameId),
                 position,
                 authenticatedUserId
         );
@@ -115,13 +112,84 @@ public class GoGameController {
             @PathVariable String gameId,
             @AuthenticationPrincipal Jwt jwt) {
         
-        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
         String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
         
-        log.info("Player {} passing for game {}", authenticatedUserId, cleanGameId);
+        log.info("Player {} passing for game {}", authenticatedUserId, gameId);
         
         GoGame game = goGameService.pass(
-                GameId.of(cleanGameId),
+                GameId.of(gameId),
+                authenticatedUserId
+        );
+
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @PostMapping("/games/{gameId}/resume")
+    public ResponseEntity<GameStateResponse> resumeGame(
+            @PathVariable String gameId,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("Player {} requesting to resume game {}", authenticatedUserId, gameId);
+        
+        GoGame game = goGameService.resumeGame(
+                GameId.of(gameId),
+                authenticatedUserId
+        );
+
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @PostMapping("/games/{gameId}/dead-stones/toggle")
+    public ResponseEntity<GameStateResponse> toggleDeadStone(
+            @PathVariable String gameId,
+            @RequestBody @Valid PositionRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("Player {} toggling dead stone at ({},{}) in game {}", 
+                authenticatedUserId, request.row(), request.col(), gameId);
+        
+        GoGame game = goGameService.toggleDeadStone(
+                GameId.of(gameId),
+                request.row(),
+                request.col(),
+                authenticatedUserId
+        );
+
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @PostMapping("/games/{gameId}/dead-stones/confirm")
+    public ResponseEntity<GameStateResponse> confirmDeadStones(
+            @PathVariable String gameId,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("Player {} confirming dead stones in game {}", authenticatedUserId, gameId);
+        
+        GoGame game = goGameService.confirmDeadStones(
+                GameId.of(gameId),
+                authenticatedUserId
+        );
+
+        return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @PostMapping("/games/{gameId}/resign")
+    public ResponseEntity<GameStateResponse> resign(
+            @PathVariable String gameId,
+            @AuthenticationPrincipal Jwt jwt) {
+        
+        String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
+        
+        log.info("Player {} resigning from game {}", authenticatedUserId, gameId);
+        
+        GoGame game = goGameService.resign(
+                GameId.of(gameId),
                 authenticatedUserId
         );
 
@@ -133,13 +201,21 @@ public class GoGameController {
             @PathVariable String gameId,
             @AuthenticationPrincipal Jwt jwt) {
         
-        String cleanGameId = gameId.startsWith("lobby-") ? gameId.substring(6) : gameId;
         String authenticatedUserId = jwt != null ? jwt.getClaimAsString("sub") : null;
         
-        log.info("AI move execution requested for game {} by user {}", cleanGameId, authenticatedUserId);
+        log.info("AI move execution requested for game {} by user {}", gameId, authenticatedUserId);
         
-        GoGame game = goAIService.requestAndExecuteAiMove(GameId.of(cleanGameId));
+        GoGame game = goAIService.requestAndExecuteAiMove(GameId.of(gameId));
         
         return ResponseEntity.ok(GameStateResponse.from(game));
+    }
+
+    @GetMapping("/games/{gameId}/score")
+    public ResponseEntity<ScoreResponse> getScore(@PathVariable String gameId) {
+        log.info("Getting score for game {}", gameId);
+        
+        ScoringResult result = goGameService.calculateScore(GameId.of(gameId));
+        
+        return ResponseEntity.ok(ScoreResponse.from(result));
     }
 }

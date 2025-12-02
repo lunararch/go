@@ -82,6 +82,13 @@ public class GameCacheService {
         if (game.getEndedAt() != null) {
             data.put("endedAt", game.getEndedAt().toString());
         }
+
+        data.put("deadStones", game.getDeadStones().getDeadPositions().stream()
+                .map(pos -> Map.of("row", pos.row(), "col", pos.col()))
+                .toList());
+        data.put("blackPlayerConfirmed", game.isBlackPlayerConfirmedDeadStones());
+        data.put("whitePlayerConfirmed", game.isWhitePlayerConfirmedDeadStones());
+        data.put("bothPlayersReady", game.areBothPlayersReady());
         return data;
     }
 }

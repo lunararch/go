@@ -1,9 +1,11 @@
 package be.kdg.ip3.go.domain;
 
+import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 
 import java.time.LocalDateTime;
 
+@Getter
 @AggregateRoot
 public class GoGame {
     private final GameId gameId;
@@ -21,6 +23,9 @@ public class GoGame {
     private String lastBoardHash;
     private int blackCaptures;
     private int whiteCaptures;
+    private DeadStones deadStones;
+    private boolean blackPlayerConfirmedDeadStones;
+    private boolean whitePlayerConfirmedDeadStones;
 
     public GoGame(String blackPlayerId, String whitePlayerId) {
         this(blackPlayerId, whitePlayerId, Board.STANDARD_SIZE, 7.5);
@@ -41,12 +46,16 @@ public class GoGame {
         this.lastBoardHash = board.getBoardHash();
         this.blackCaptures = 0;
         this.whiteCaptures = 0;
+        this.deadStones = new DeadStones();
+        this.blackPlayerConfirmedDeadStones = false;
+        this.whitePlayerConfirmedDeadStones = false;
     }
 
     private GoGame(GameId gameId, Board board, StoneColor currentPlayer, GameStatus status,
                    int boardSize, double komi, String blackPlayerId, String whitePlayerId,
                    LocalDateTime createdAt, LocalDateTime lastUpdatedAt, LocalDateTime endedAt,
-                   int consecutivePasses, String lastBoardHash, int blackCaptures, int whiteCaptures) {
+                   int consecutivePasses, String lastBoardHash, int blackCaptures, int whiteCaptures,
+                   DeadStones deadStones, boolean blackPlayerConfirmedDeadStones, boolean whitePlayerConfirmedDeadStones) {
         this.gameId = gameId;
         this.board = board;
         this.currentPlayer = currentPlayer;
@@ -62,6 +71,9 @@ public class GoGame {
         this.lastBoardHash = lastBoardHash;
         this.blackCaptures = blackCaptures;
         this.whiteCaptures = whiteCaptures;
+        this.deadStones = deadStones != null ? deadStones : new DeadStones();
+        this.blackPlayerConfirmedDeadStones = blackPlayerConfirmedDeadStones;
+        this.whitePlayerConfirmedDeadStones = whitePlayerConfirmedDeadStones;
     }
 
     public static GoGame reconstruct(GameId gameId, Board board, StoneColor currentPlayer,
@@ -69,10 +81,13 @@ public class GoGame {
                                      String blackPlayerId, String whitePlayerId,
                                      LocalDateTime createdAt, LocalDateTime lastUpdatedAt,
                                      LocalDateTime endedAt, int consecutivePasses,
-                                     String lastBoardHash, int blackCaptures, int whiteCaptures) {
+                                     String lastBoardHash, int blackCaptures, int whiteCaptures,
+                                     DeadStones deadStones, boolean blackPlayerConfirmedDeadStones,
+                                     boolean whitePlayerConfirmedDeadStones) {
         return new GoGame(gameId, board, currentPlayer, status, boardSize, komi,
                 blackPlayerId, whitePlayerId, createdAt, lastUpdatedAt, endedAt,
-                consecutivePasses, lastBoardHash, blackCaptures, whiteCaptures);
+                consecutivePasses, lastBoardHash, blackCaptures, whiteCaptures,
+                deadStones, blackPlayerConfirmedDeadStones, whitePlayerConfirmedDeadStones);
     }
 
     public void makeMove(Position position, String playerId) {
@@ -157,9 +172,96 @@ public class GoGame {
     }
 
     private void endGame() {
-        this.status = GameStatus.DRAW;
+        this.status = GameStatus.SCORING;
         this.endedAt = LocalDateTime.now();
-        // TODO: Implement proper territory scoring for winner determination
+    }
+
+    public void resumeGame(String playerId) {
+        if (status != GameStatus.SCORING) {
+            throw new IllegalStateException("Can only resume game from SCORING phase");
+        }
+        if (!isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Only players in the game can resume it");
+        }
+        this.status = GameStatus.IN_PROGRESS;
+        this.consecutivePasses = 0;
+        this.endedAt = null;
+        this.lastUpdatedAt = LocalDateTime.now();
+    }
+
+    public void finalizeGame(GameStatus result) {
+        if (status != GameStatus.SCORING) {
+            throw new IllegalStateException("Can only finalize game from SCORING phase");
+        }
+        if (result != GameStatus.BLACK_WON && result != GameStatus.WHITE_WON && result != GameStatus.DRAW) {
+            throw new IllegalArgumentException("Invalid game result: " + result);
+        }
+        this.status = result;
+        this.lastUpdatedAt = LocalDateTime.now();
+    }
+
+    public void resign(String playerId) {
+        if (status.isFinished()) {
+            throw new IllegalStateException("Game is already finished");
+        }
+        if (!isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+        
+        this.status = GameStatus.RESIGNED;
+        this.endedAt = LocalDateTime.now();
+        this.lastUpdatedAt = LocalDateTime.now();
+    }
+
+    public void toggleDeadStone(Position position, String playerId) {
+        if (status != GameStatus.SCORING) {
+            throw new IllegalStateException("Can only mark dead stones during SCORING phase");
+        }
+        if (!isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+        
+        StoneColor stoneAtPosition = board.getStoneAt(position);
+        if (stoneAtPosition == StoneColor.EMPTY) {
+            throw new IllegalArgumentException("No stone at position (" + position.row() + "," + position.col() + ")");
+        }
+        
+        Group group = board.getGroup(position);
+
+        boolean isCurrentlyDead = deadStones.isDead(position);
+        
+        for (Position stonePos : group.getStones()) {
+            if (isCurrentlyDead) {
+                deadStones.markAsAlive(stonePos);
+            } else {
+                deadStones.markAsDead(stonePos);
+            }
+        }
+        
+        this.blackPlayerConfirmedDeadStones = false;
+        this.whitePlayerConfirmedDeadStones = false;
+        this.lastUpdatedAt = LocalDateTime.now();
+    }
+
+    public void confirmDeadStones(String playerId) {
+        if (status != GameStatus.SCORING) {
+            throw new IllegalStateException("Can only confirm dead stones during SCORING phase");
+        }
+        if (!isPlayerInGame(playerId)) {
+            throw new IllegalStateException("Player is not part of this game");
+        }
+        
+        if (blackPlayerId.equals(playerId)) {
+            this.blackPlayerConfirmedDeadStones = true;
+        } else if (whitePlayerId.equals(playerId)) {
+            this.whitePlayerConfirmedDeadStones = true;
+        }
+        
+        this.lastUpdatedAt = LocalDateTime.now();
+    }
+
+    public boolean areBothPlayersReady() {
+        return blackPlayerConfirmedDeadStones && whitePlayerConfirmedDeadStones;
     }
 
     private void switchPlayer() {
@@ -167,7 +269,10 @@ public class GoGame {
     }
 
     private void validateGameInProgress() {
-        if (status.isFinished()) {
+        if (!status.isPlayable()) {
+            if (status.isInScoringPhase()) {
+                throw new IllegalStateException("Game is in scoring phase. Resume the game to continue playing.");
+            }
             throw new IllegalStateException("Game is already finished");
         }
     }
@@ -192,63 +297,4 @@ public class GoGame {
         return null;
     }
 
-    public GameId getGameId() {
-        return gameId;
-    }
-
-    public Board getBoard() {
-        return board;
-    }
-
-    public StoneColor getCurrentPlayer() {
-        return currentPlayer;
-    }
-
-    public GameStatus getStatus() {
-        return status;
-    }
-
-    public int getBoardSize() {
-        return boardSize;
-    }
-
-    public double getKomi() {
-        return komi;
-    }
-
-    public String getBlackPlayerId() {
-        return blackPlayerId;
-    }
-
-    public String getWhitePlayerId() {
-        return whitePlayerId;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getLastUpdatedAt() {
-        return lastUpdatedAt;
-    }
-
-    public LocalDateTime getEndedAt() {
-        return endedAt;
-    }
-
-    public int getConsecutivePasses() {
-        return consecutivePasses;
-    }
-
-    public String getLastBoardHash() {
-        return lastBoardHash;
-    }
-
-    public int getBlackCaptures() {
-        return blackCaptures;
-    }
-
-    public int getWhiteCaptures() {
-        return whiteCaptures;
-    }
 }

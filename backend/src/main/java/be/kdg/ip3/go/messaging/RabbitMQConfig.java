@@ -11,48 +11,16 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-    public static final String GO_EXCHANGE = "go.exchange";
-    public static final String GAME_STARTED_QUEUE = "go.game.started";
-    public static final String MOVE_MADE_QUEUE = "go.move.made";
-    public static final String GAME_ENDED_QUEUE = "go.game.ended";
+    public static final String GAME_EVENTS_EXCHANGE = "game.events.topic";
 
-    public static final String GAME_STARTED_ROUTING_KEY = "go.game.started";
-    public static final String MOVE_MADE_ROUTING_KEY = "go.move.made";
-    public static final String GAME_ENDED_ROUTING_KEY = "go.game.ended";
+    public static final String ROUTING_KEY_GAME_STARTED = "game.go.game_started";
+    public static final String ROUTING_KEY_MOVE_MADE = "game.go.move_made";
+    public static final String ROUTING_KEY_PASS_MADE = "game.go.pass_made";
+    public static final String ROUTING_KEY_GAME_ENDED = "game.go.game_ended";
 
     @Bean
-    public TopicExchange goExchange() {
-        return new TopicExchange(GO_EXCHANGE);
-    }
-
-    @Bean
-    public Queue gameStartedQueue() {
-        return new Queue(GAME_STARTED_QUEUE, true);
-    }
-
-    @Bean
-    public Queue moveMadeQueue() {
-        return new Queue(MOVE_MADE_QUEUE, true);
-    }
-
-    @Bean
-    public Queue gameEndedQueue() {
-        return new Queue(GAME_ENDED_QUEUE, true);
-    }
-
-    @Bean
-    public Binding gameStartedBinding(Queue gameStartedQueue, TopicExchange goExchange) {
-        return BindingBuilder.bind(gameStartedQueue).to(goExchange).with(GAME_STARTED_ROUTING_KEY);
-    }
-
-    @Bean
-    public Binding moveMadeBinding(Queue moveMadeQueue, TopicExchange goExchange) {
-        return BindingBuilder.bind(moveMadeQueue).to(goExchange).with(MOVE_MADE_ROUTING_KEY);
-    }
-
-    @Bean
-    public Binding gameEndedBinding(Queue gameEndedQueue, TopicExchange goExchange) {
-        return BindingBuilder.bind(gameEndedQueue).to(goExchange).with(GAME_ENDED_ROUTING_KEY);
+    public TopicExchange gameEventsExchange() {
+        return new TopicExchange(GAME_EVENTS_EXCHANGE, true, false);
     }
 
     @Bean

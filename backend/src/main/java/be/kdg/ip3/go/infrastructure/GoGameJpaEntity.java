@@ -65,6 +65,15 @@ public class GoGameJpaEntity {
     @Column(name = "white_captures", nullable = false)
     private int whiteCaptures;
 
+    @Column(name = "dead_stones_data", columnDefinition = "TEXT")
+    private String deadStonesData;
+
+    @Column(name = "black_player_confirmed", nullable = false)
+    private boolean blackPlayerConfirmed;
+
+    @Column(name = "white_player_confirmed", nullable = false)
+    private boolean whitePlayerConfirmed;
+
     public static GoGameJpaEntity fromDomain(GoGame game) {
         GoGameJpaEntity entity = new GoGameJpaEntity();
         entity.setGameId(game.getGameId().id());
@@ -82,11 +91,15 @@ public class GoGameJpaEntity {
         entity.setLastBoardHash(game.getLastBoardHash());
         entity.setBlackCaptures(game.getBlackCaptures());
         entity.setWhiteCaptures(game.getWhiteCaptures());
+        entity.setDeadStonesData(deadStonesToJson(game.getDeadStones()));
+        entity.setBlackPlayerConfirmed(game.isBlackPlayerConfirmedDeadStones());
+        entity.setWhitePlayerConfirmed(game.isWhitePlayerConfirmedDeadStones());
         return entity;
     }
 
     public GoGame toDomain() {
         Board board = boardFromJson(boardData, boardSize);
+        DeadStones deadStones = deadStonesFromJson(deadStonesData);
         return GoGame.reconstruct(
                 GameId.of(gameId),
                 board,
@@ -102,7 +115,10 @@ public class GoGameJpaEntity {
                 consecutivePasses,
                 lastBoardHash,
                 blackCaptures,
-                whiteCaptures
+                whiteCaptures,
+                deadStones,
+                blackPlayerConfirmed,
+                whitePlayerConfirmed
         );
     }
 
@@ -133,5 +149,58 @@ public class GoGameJpaEntity {
             }
         }
         return Board.fromStringArray(grid);
+    }
+
+    private static String deadStonesToJson(DeadStones deadStones) {
+        if (deadStones == null || deadStones.count() == 0) {
+            return "[]";
+        }
+        StringBuilder json = new StringBuilder("[");
+        boolean first = true;
+        for (Position pos : deadStones.getDeadPositions()) {
+            if (!first) json.append(",");
+            json.append("{\"row\":").append(pos.row()).append(",\"col\":").append(pos.col()).append("}");
+            first = false;
+        }
+        json.append("]");
+        return json.toString();
+    }
+
+    private static DeadStones deadStonesFromJson(String json) {
+        if (json == null || json.trim().isEmpty() || json.equals("[]")) {
+            return new DeadStones();
+        }
+        
+        DeadStones deadStones = new DeadStones();
+        String trimmed = json.trim();
+        if (trimmed.startsWith("[")) {
+            trimmed = trimmed.substring(1);
+        }
+        if (trimmed.endsWith("]")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        
+        if (trimmed.trim().isEmpty()) {
+            return deadStones;
+        }
+        
+        String[] positions = trimmed.split("\\},\\s*\\{");
+        for (String posStr : positions) {
+            String cleaned = posStr.replace("{", "").replace("}", "");
+            String[] parts = cleaned.split(",");
+            int row = -1, col = -1;
+            for (String part : parts) {
+                part = part.trim();
+                if (part.contains("\"row\"")) {
+                    row = Integer.parseInt(part.split(":")[1].trim());
+                } else if (part.contains("\"col\"")) {
+                    col = Integer.parseInt(part.split(":")[1].trim());
+                }
+            }
+            if (row >= 0 && col >= 0) {
+                deadStones.markAsDead(Position.of(row, col));
+            }
+        }
+        return deadStones;
     }
 }
