@@ -2,6 +2,9 @@ package be.kdg.ip3.go.api.dto;
 
 import be.kdg.ip3.go.domain.GoGame;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 public record GameStateResponse(
         String gameId,
         String[][] board,
@@ -11,9 +14,17 @@ public record GameStateResponse(
         int blackCaptures,
         int whiteCaptures,
         double komi,
-        int consecutivePasses
+        int consecutivePasses,
+        List<PositionDto> deadStones,
+        boolean blackPlayerConfirmed,
+        boolean whitePlayerConfirmed,
+        boolean bothPlayersReady
 ) {
     public static GameStateResponse from(GoGame game) {
+        List<PositionDto> deadStonesList = game.getDeadStones().getDeadPositions().stream()
+                .map(pos -> new PositionDto(pos.row(), pos.col()))
+                .collect(Collectors.toList());
+        
         return new GameStateResponse(
                 game.getGameId().id(),
                 game.getBoard().toStringArray(),
@@ -23,7 +34,13 @@ public record GameStateResponse(
                 game.getBlackCaptures(),
                 game.getWhiteCaptures(),
                 game.getKomi(),
-                game.getConsecutivePasses()
+                game.getConsecutivePasses(),
+                deadStonesList,
+                game.isBlackPlayerConfirmedDeadStones(),
+                game.isWhitePlayerConfirmedDeadStones(),
+                game.areBothPlayersReady()
         );
     }
+
+    public record PositionDto(int row, int col) {}
 }

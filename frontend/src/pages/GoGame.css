@@ -170,6 +170,154 @@
   box-shadow: none;
 }
 
+.resume-button {
+  padding: 16px 50px;
+  background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.2em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 220px;
+  box-shadow: 0 4px 15px rgba(33, 150, 243, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.resume-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 25px rgba(33, 150, 243, 0.5);
+}
+
+.resume-button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.resume-button:disabled {
+  background: linear-gradient(135deg, #666 0%, #555 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.resign-button {
+  padding: 16px 40px;
+  background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 160px;
+  box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+  letter-spacing: 1px;
+}
+
+.resign-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 25px rgba(244, 67, 54, 0.5);
+}
+
+.resign-button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.resign-button:disabled {
+  background: linear-gradient(135deg, #666 0%, #555 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.scoring-message {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+  padding: 25px 30px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(255, 152, 0, 0.3);
+  border: 2px solid #ff9800;
+  max-width: 500px;
+  margin: 0 auto 20px;
+}
+
+.scoring-message h3 {
+  margin: 0 0 15px 0;
+  color: #e65100;
+  font-size: 1.5em;
+}
+
+.scoring-message p {
+  margin: 8px 0;
+  color: #5d4037;
+  font-size: 1em;
+  line-height: 1.5;
+}
+
+.scoring-message p.confirmed {
+  color: #4caf50;
+  font-weight: 600;
+  font-size: 1.1em;
+}
+
+.scoring-actions {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.confirm-button {
+  padding: 16px 40px;
+  background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.1em;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 220px;
+  box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.confirm-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 25px rgba(76, 175, 80, 0.5);
+}
+
+.confirm-button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.confirm-button:disabled {
+  background: linear-gradient(135deg, #666 0%, #555 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
+}
+
+.both-ready-message {
+  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  padding: 15px 25px;
+  border-radius: 10px;
+  border: 2px solid #4caf50;
+  text-align: center;
+}
+
+.both-ready-message p {
+  margin: 0;
+  color: #2e7d32;
+  font-weight: 600;
+  font-size: 1.1em;
+}
+
 .game-over-message {
   background: linear-gradient(135deg, #fff 0%, #f5f5f5 100%);
   padding: 25px 40px;
@@ -177,6 +325,55 @@
   text-align: center;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
   animation: slideIn 0.5s ease;
+}
+
+.scoring-phase-message {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+  padding: 25px 40px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  animation: slideIn 0.5s ease;
+  border: 2px solid #ff9800;
+}
+
+.scoring-phase-message h2 {
+  margin: 0 0 10px 0;
+  color: #e65100;
+  font-size: 1.8em;
+}
+
+.scoring-phase-message p {
+  margin: 0 0 10px 0;
+  color: #5d4037;
+  font-size: 1em;
+  line-height: 1.5;
+}
+
+.resume-button {
+  padding: 12px 28px;
+  background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 1em;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+  margin-top: 15px;
+}
+
+.resume-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 152, 0, 0.6);
+}
+
+.resume-button:disabled {
+  background: linear-gradient(135deg, #666 0%, #555 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+  box-shadow: none;
 }
 
 @keyframes slideIn {
@@ -201,6 +398,107 @@
   color: #666;
   font-size: 1.2em;
   font-weight: 500;
+}
+
+.game-result {
+  text-transform: capitalize;
+  margin-bottom: 15px !important;
+}
+
+.score-preview {
+  background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+  padding: 20px 25px;
+  border-radius: 12px;
+  margin-top: 20px;
+  box-shadow: 0 4px 20px rgba(33, 150, 243, 0.2);
+  border: 2px solid #2196f3;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.score-preview h4 {
+  margin: 0 0 15px 0;
+  color: #1565c0;
+  font-size: 1.2em;
+  text-align: center;
+}
+
+.score-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+}
+
+.score-label {
+  font-weight: 600;
+  color: #37474f;
+}
+
+.score-value {
+  font-size: 1.4em;
+  font-weight: 700;
+  color: #1565c0;
+}
+
+.score-breakdown {
+  font-size: 0.85em;
+  color: #666;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(33, 150, 243, 0.3);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.score-winner {
+  margin-top: 15px;
+  padding: 12px;
+  background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+  color: white;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 1.1em;
+}
+
+.final-score {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 2px solid #ddd;
+}
+
+.final-score h4 {
+  margin: 0 0 15px 0;
+  color: #1565c0;
+  font-size: 1.1em;
+}
+
+.final-score .score-details {
+  background: rgba(33, 150, 243, 0.05);
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.score-difference {
+  margin-top: 15px;
+  padding: 15px;
+  background: linear-gradient(135deg, #ffd700 0%, #ffb300 100%);
+  color: #3e2723;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.2em;
+  box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
 }
 
 .loading,

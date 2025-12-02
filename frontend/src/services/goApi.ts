@@ -1,7 +1,7 @@
 const BASE_URL = "/api/game";
 
 export type StoneColor = "BLACK" | "WHITE" | "EMPTY";
-export type GameStatus = "IN_PROGRESS" | "WAITING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED";
+export type GameStatus = "IN_PROGRESS" | "WAITING" | "SCORING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED";
 
 export interface GameStateResponse {
   gameId: string;
@@ -13,6 +13,10 @@ export interface GameStateResponse {
   whiteCaptures: number;
   komi: number;
   consecutivePasses: number;
+  deadStones: Array<{row: number; col: number}>;
+  blackPlayerConfirmed: boolean;
+  whitePlayerConfirmed: boolean;
+  bothPlayersReady: boolean;
 }
 
 export interface GoGameDto {
@@ -117,6 +121,48 @@ export async function pass(gameId: string, token?: string | null): Promise<GameS
   return res.json();
 }
 
+export async function resumeGame(gameId: string, token?: string | null): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/resume`, {
+    method: "POST",
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Resume game failed");
+  return res.json();
+}
+
+export async function toggleDeadStone(
+  gameId: string,
+  row: number,
+  col: number,
+  token?: string | null
+): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/dead-stones/toggle`, {
+    method: "POST",
+    headers: getHeaders(token),
+    body: JSON.stringify({ row, col }),
+  });
+  if (!res.ok) throw new Error("Toggle dead stone failed");
+  return res.json();
+}
+
+export async function confirmDeadStones(gameId: string, token?: string | null): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/dead-stones/confirm`, {
+    method: "POST",
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Confirm dead stones failed");
+  return res.json();
+}
+
+export async function resign(gameId: string, token?: string | null): Promise<GameStateResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/resign`, {
+    method: "POST",
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Resign failed");
+  return res.json();
+}
+
 export async function executeAiMove(gameId: string, token?: string | null): Promise<GameStateResponse> {
   console.log(`API executeAiMove: gameId=${gameId}`);
   const res = await fetch(`${BASE_URL}/games/${gameId}/ai/execute-move`, {
@@ -128,5 +174,31 @@ export async function executeAiMove(gameId: string, token?: string | null): Prom
     console.error(`executeAiMove failed: ${res.status} - ${errorText}`);
     throw new Error(`Failed to execute AI move: ${errorText}`);
   }
+  return res.json();
+}
+
+export interface ScoreResponse {
+  blackScore: number;
+  whiteScore: number;
+  blackTerritory: number;
+  whiteTerritory: number;
+  blackStones: number;
+  whiteStones: number;
+  blackDeadStonesCaptured: number;
+  whiteDeadStonesCaptured: number;
+  komi: number;
+  winner: string;
+  scoreDifference: number;
+  blackTerritoryPositions: Array<{row: number; col: number}>;
+  whiteTerritoryPositions: Array<{row: number; col: number}>;
+  neutralPositions: Array<{row: number; col: number}>;
+  deadStones: Array<{row: number; col: number; originalColor: string}>;
+}
+
+export async function getScore(gameId: string, token?: string | null): Promise<ScoreResponse> {
+  const res = await fetch(`${BASE_URL}/games/${gameId}/score`, {
+    headers: getHeaders(token),
+  });
+  if (!res.ok) throw new Error("Failed to get score");
   return res.json();
 }

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import Keycloak from 'keycloak-js';
 
 interface KeycloakContextType {
@@ -31,92 +31,92 @@ const decodeTokenRoles = (token: string | null): string[] => {
   }
 };
 
-export const KeycloakProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [keycloak, setKeycloak] = useState<Keycloak | null>(null);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
+export function KeycloakProvider({ children }: { children: ReactNode }) {
+    const [keycloak, setKeycloak] = useState<Keycloak | null>(null);
+    const [authenticated, setAuthenticated] = useState(false);
+    const [token, setToken] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [isAdmin, setIsAdmin] = useState(false);
 
-  useEffect(() => {
-    const initKeycloak = async () => {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlToken = urlParams.get('token');
+    useEffect(() => {
+        const initKeycloak = async () => {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const urlToken = urlParams.get('token');
 
-        if (urlToken) {
-          console.log('Using token from URL parameter');
-          setToken(urlToken);
-          setAuthenticated(true);
-          setLoading(false);
+                if (urlToken) {
+                    console.log('Using token from URL parameter');
+                    setToken(urlToken);
+                    setAuthenticated(true);
+                    setLoading(false);
 
-          const roles = decodeTokenRoles(urlToken);
-          setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+                    const roles = decodeTokenRoles(urlToken);
+                    setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
 
-          urlParams.delete('token');
-          const remainingParams = urlParams.toString();
-          const newUrl = remainingParams
-            ? `${window.location.pathname}?${remainingParams}`
-            : window.location.pathname;
-          window.history.replaceState({}, document.title, newUrl);
-          return;
-        }
-
-        const kc = new Keycloak(keycloakConfig);
-
-        const auth = await kc.init({
-          onLoad: 'check-sso',
-          silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
-          checkLoginIframe: false,
-          pkceMethod: 'S256',
-        });
-
-        setKeycloak(kc);
-        setAuthenticated(auth);
-        setToken(kc.token || null);
-        setLoading(false);
-
-        if (auth && kc.token) {
-          const roles = decodeTokenRoles(kc.token);
-          setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
-        }
-
-        if (auth) {
-          setInterval(() => {
-            kc.updateToken(70)
-              .then((refreshed) => {
-                if (refreshed) {
-                  setToken(kc.token || null);
+                    urlParams.delete('token');
+                    const remainingParams = urlParams.toString();
+                    const newUrl = remainingParams
+                        ? `${window.location.pathname}?${remainingParams}`
+                        : window.location.pathname;
+                    window.history.replaceState({}, document.title, newUrl);
+                    return;
                 }
-              })
-              .catch(() => {
-                console.error('Failed to refresh token');
-              });
-          }, 60000);
-        }
-      } catch (error) {
-        console.error('Keycloak init failed:', error);
-        setLoading(false);
-      }
+
+                const kc = new Keycloak(keycloakConfig);
+
+                const auth = await kc.init({
+                    onLoad: 'check-sso',
+                    silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
+                    checkLoginIframe: false,
+                    pkceMethod: 'S256',
+                });
+
+                setKeycloak(kc);
+                setAuthenticated(auth);
+                setToken(kc.token || null);
+                setLoading(false);
+
+                if (auth && kc.token) {
+                    const roles = decodeTokenRoles(kc.token);
+                    setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+                }
+
+                if (auth) {
+                    setInterval(() => {
+                        kc.updateToken(70)
+                            .then((refreshed) => {
+                                if (refreshed) {
+                                    setToken(kc.token || null);
+                                }
+                            })
+                            .catch(() => {
+                                console.error('Failed to refresh token');
+                            });
+                    }, 60000);
+                }
+            } catch (error) {
+                console.error('Keycloak init failed:', error);
+                setLoading(false);
+            }
+        };
+
+        initKeycloak();
+    }, []);
+
+    const login = () => {
+        keycloak?.login();
     };
 
-    initKeycloak();
-  }, []);
+    const logout = () => {
+        keycloak?.logout();
+    };
 
-  const login = () => {
-    keycloak?.login();
-  };
-
-  const logout = () => {
-    keycloak?.logout();
-  };
-
-  return (
-    <KeycloakContext.Provider value={{ keycloak, authenticated, token, loading, isAdmin, login, logout }}>
-      {children}
-    </KeycloakContext.Provider>
-  );
-};
+    return (
+        <KeycloakContext.Provider value={{ keycloak, authenticated, token, loading, isAdmin, login, logout }}>
+            {children}
+        </KeycloakContext.Provider>
+    );
+}
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const useKeycloak = () => {
