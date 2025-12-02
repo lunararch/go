@@ -1,11 +1,16 @@
+import {useState, useCallback} from "react";
 import {useParams} from "react-router-dom";
 import {useKeycloak} from "../context/KeycloakContext";
 import {useGoGame} from "../hooks/useGoGame";
 import {useGoScore} from "../hooks/useGoScore";
 import {useArcOverlay} from "../services/arc-overlay-sdk";
 import {useGoAi} from "../hooks/useGoAi";
+import {useGameTimer} from "../hooks/useGameTimer";
 import GoBoard from "../components/GoBoard";
 import GameInfo from "../components/GameInfo";
+import GameSettingsScreen from "../components/GameSettingsScreen";
+import type {GameSettings} from "../types/gameSettings";
+import {DEFAULT_GAME_SETTINGS} from "../types/gameSettings";
 import "./GoGame.css";
 
 export default function GoGame() {
@@ -91,6 +96,38 @@ export default function GoGame() {
         isInScoringPhase || isGameOver
     );
 
+    const [showSettings, setShowSettings] = useState(true);
+    const [gameSettings, setGameSettings] = useState<GameSettings>(DEFAULT_GAME_SETTINGS);
+
+    const isHost = myId === gameDetails?.blackPlayerId || !gameDetails?.blackPlayerId;
+
+    const handleTimeOut = useCallback((player: 'BLACK' | 'WHITE') => {
+        console.log(`${player} ran out of time!`);
+    }, []);
+
+    const {
+        blackTimeMs,
+        whiteTimeMs,
+        blackTimeFormatted,
+        whiteTimeFormatted,
+        isBlackActive,
+        isWhiteActive,
+        resetTimers,
+    } = useGameTimer({
+        initialTimeMs: gameSettings.timeControlMinutes * 60 * 1000,
+        currentPlayer: currentPlayer as 'BLACK' | 'WHITE' | 'EMPTY',
+        isGameOver,
+        isGameStarted: !showSettings && status === 'IN_PROGRESS',
+        onTimeOut: handleTimeOut,
+    });
+
+    const handleStartGame = (settings: GameSettings) => {
+        setGameSettings(settings);
+        setShowSettings(false);
+        resetTimers(settings.timeControlMinutes * 60 * 1000);
+        console.log('Starting game with settings:', settings);
+    };
+
     const goBackToPlatform = () => {
         if (isEmbedded) {
             exitGame('user_requested');
@@ -117,6 +154,16 @@ export default function GoGame() {
             }
         }
     };
+
+    if (showSettings && authenticated) {
+        return (
+            <GameSettingsScreen
+                isHost={isHost}
+                onStartGame={handleStartGame}
+                onCancel={goBackToPlatform}
+            />
+        );
+    }
 
     if (!authenticated) {
         return (
@@ -217,20 +264,26 @@ export default function GoGame() {
                                 
                                 {score && !isScoreLoading && (
                                     <div className="score-preview">
-                                        <h4>📊 Score Preview (Chinese Rules)</h4>
+                                        <h4>📊 Score Preview ({gameSettings.scoringSystem === 'CHINESE' ? 'Chinese' : 'Japanese'} Rules)</h4>
                                         <div className="score-details">
                                             <div className="score-row">
                                                 <span className="score-label">⚫ Black:</span>
                                                 <span className="score-value">{score.blackScore}</span>
                                                 <span className="score-breakdown">
-                                                    ({score.blackStones} stones + {score.blackTerritory} territory)
+                                                    {gameSettings.scoringSystem === 'CHINESE' 
+                                                        ? `(${score.blackStones} stones + ${score.blackTerritory} territory)`
+                                                        : `(${score.blackTerritory} territory + ${blackCaptures} captures)`
+                                                    }
                                                 </span>
                                             </div>
                                             <div className="score-row">
                                                 <span className="score-label">⚪ White:</span>
                                                 <span className="score-value">{score.whiteScore}</span>
                                                 <span className="score-breakdown">
-                                                    ({score.whiteStones} stones + {score.whiteTerritory} territory + {score.komi} komi)
+                                                    {gameSettings.scoringSystem === 'CHINESE'
+                                                        ? `(${score.whiteStones} stones + ${score.whiteTerritory} territory + ${score.komi} komi)`
+                                                        : `(${score.whiteTerritory} territory + ${whiteCaptures} captures + ${score.komi} komi)`
+                                                    }
                                                 </span>
                                             </div>
                                             <div className="score-winner">
@@ -319,7 +372,7 @@ export default function GoGame() {
                                 
                                 {score && (
                                     <div className="final-score">
-                                        <h4>Final Score (Chinese Rules)</h4>
+                                        <h4>Final Score ({gameSettings.scoringSystem === 'CHINESE' ? 'Chinese' : 'Japanese'} Rules)</h4>
                                         <div className="score-details">
                                             <div className="score-row">
                                                 <span className="score-label">⚫ Black:</span>
@@ -350,9 +403,16 @@ export default function GoGame() {
                         currentPlayer={currentPlayer}
                         status={status}
                         consecutivePasses={consecutivePasses}
-                        komi={komi}
-                        boardSize={boardSize}
+                        komi={gameSettings.komi}
+                        boardSize={gameSettings.boardSize}
                         myColor={myColor}
+                        scoringSystem={gameSettings.scoringSystem}
+                        blackTimeMs={blackTimeMs}
+                        whiteTimeMs={whiteTimeMs}
+                        blackTimeFormatted={blackTimeFormatted}
+                        whiteTimeFormatted={whiteTimeFormatted}
+                        isBlackTimerActive={isBlackActive}
+                        isWhiteTimerActive={isWhiteActive}
                     />
                 </div>
             </div>
