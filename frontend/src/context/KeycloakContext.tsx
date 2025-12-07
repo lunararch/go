@@ -1,9 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import Keycloak from 'keycloak-js';
 
-const authUrl = import.meta.env.VITE_AUTH_URL || '/auth';
-const redirectUri = import.meta.env.VITE_REDIRECT_URI || window.location.origin;
-
 interface KeycloakContextType {
   keycloak: Keycloak | null;
   authenticated: boolean;
@@ -15,12 +12,6 @@ interface KeycloakContextType {
 }
 
 const KeycloakContext = createContext<KeycloakContextType | undefined>(undefined);
-
-const keycloakConfig = {
-  url: authUrl,
-  realm: import.meta.env.VITE_AUTH_REALM || 'boardgame-realm',
-  clientId: import.meta.env.VITE_AUTH_CLIENT || 'boardgame-frontend',
-};
 
 const decodeTokenRoles = (token: string | null): string[] => {
   if (!token) return [];
@@ -44,6 +35,9 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const initKeycloak = async () => {
             try {
+                const authUrl = import.meta.env.VITE_AUTH_URL || '/auth';
+                const redirectUri = import.meta.env.VITE_REDIRECT_URI || window.location.origin;
+                
                 const urlParams = new URLSearchParams(window.location.search);
                 const urlToken = urlParams.get('token');
 
@@ -65,7 +59,11 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     return;
                 }
 
-                const kc = new Keycloak(keycloakConfig);
+                const kc = new Keycloak({
+                    url: authUrl,
+                    realm: import.meta.env.VITE_AUTH_REALM || 'boardgame-realm',
+                    clientId: import.meta.env.VITE_AUTH_CLIENT || 'boardgame-frontend',
+                });
 
                 const auth = await kc.init({
                     onLoad: 'check-sso',
