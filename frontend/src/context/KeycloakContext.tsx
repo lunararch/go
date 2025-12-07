@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import Keycloak from 'keycloak-js';
 
+const authUrl = import.meta.env.VITE_AUTH_URL || '/auth';
+const redirectUri = import.meta.env.VITE_REDIRECT_URI || window.location.origin;
+
 interface KeycloakContextType {
   keycloak: Keycloak | null;
   authenticated: boolean;
@@ -14,9 +17,9 @@ interface KeycloakContextType {
 const KeycloakContext = createContext<KeycloakContextType | undefined>(undefined);
 
 const keycloakConfig = {
-  url: '/auth',
-  realm: 'boardgame-realm',
-  clientId: 'boardgame-frontend',
+  url: authUrl,
+  realm: import.meta.env.VITE_AUTH_REALM || 'boardgame-realm',
+  clientId: import.meta.env.VITE_AUTH_CLIENT || 'boardgame-frontend',
 };
 
 const decodeTokenRoles = (token: string | null): string[] => {
@@ -69,6 +72,7 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
                     checkLoginIframe: false,
                     pkceMethod: 'S256',
+                    redirectUri: redirectUri, // Explicit redirect URI prevents redirect loops
                 });
 
                 setKeycloak(kc);
