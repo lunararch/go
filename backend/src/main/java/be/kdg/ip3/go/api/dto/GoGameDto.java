@@ -13,6 +13,7 @@ public record GoGameDto(
         int blackCaptures,
         int whiteCaptures,
         double komi,
+        int timeControlMinutes,
         int consecutivePasses,
         String endedAt
 ) {
@@ -28,6 +29,7 @@ public record GoGameDto(
                 game.getBlackCaptures(),
                 game.getWhiteCaptures(),
                 game.getKomi(),
+                game.getTimeControlMinutes(),
                 game.getConsecutivePasses(),
                 game.getEndedAt() != null ? game.getEndedAt().toString() : null
         );

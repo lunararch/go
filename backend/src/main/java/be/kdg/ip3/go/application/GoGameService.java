@@ -41,10 +41,14 @@ public class GoGameService {
     }
 
     public GoGame createGame(String blackPlayerId, String whitePlayerId, int boardSize, double komi) {
-        log.info("Creating new Go game: black={}, white={}, size={}, komi={}",
-                blackPlayerId, whitePlayerId, boardSize, komi);
+        return createGame(blackPlayerId, whitePlayerId, boardSize, komi, 10);
+    }
 
-        GoGame game = new GoGame(blackPlayerId, whitePlayerId, boardSize, komi);
+    public GoGame createGame(String blackPlayerId, String whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
+        log.info("Creating new Go game: black={}, white={}, size={}, komi={}, timeControl={}min",
+                blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
+
+        GoGame game = new GoGame(blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
 
         try {
             gameRepository.save(game);
@@ -68,8 +72,12 @@ public class GoGameService {
     }
 
     public GoGame createGame(GameId gameId, String blackPlayerId, String whitePlayerId, int boardSize, double komi) {
-        log.info("Creating Go game with ID {}: black={}, white={}, size={}, komi={}",
-                gameId.id(), blackPlayerId, whitePlayerId, boardSize, komi);
+        return createGame(gameId, blackPlayerId, whitePlayerId, boardSize, komi, 10);
+    }
+
+    public GoGame createGame(GameId gameId, String blackPlayerId, String whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
+        log.info("Creating Go game with ID {}: black={}, white={}, size={}, komi={}, timeControl={}min",
+                gameId.id(), blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
 
         if (gameRepository.exists(gameId)) {
             log.info("Game {} already exists, returning existing game", gameId.id());
@@ -83,6 +91,7 @@ public class GoGameService {
                 GameStatus.IN_PROGRESS,
                 boardSize,
                 komi,
+                timeControlMinutes,
                 blackPlayerId,
                 whitePlayerId,
                 java.time.LocalDateTime.now(),

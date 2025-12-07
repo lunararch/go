@@ -53,14 +53,16 @@ public class GoGameController {
                         request.blackPlayerId(),
                         request.whitePlayerId(),
                         request.boardSize(),
-                        request.komi()
+                        request.komi(),
+                        request.timeControlMinutes()
                 );
             } else {
                 game = goGameService.createGame(
                         request.blackPlayerId(),
                         request.whitePlayerId(),
                         request.boardSize(),
-                        request.komi()
+                        request.komi(),
+                        request.timeControlMinutes()
                 );
             }
 

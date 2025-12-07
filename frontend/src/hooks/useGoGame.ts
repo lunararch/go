@@ -29,6 +29,9 @@ export function useGoGame(gameId: string, token?: string | null) {
     enabled: !!gameId && !!token,
     staleTime: 30000,
     retry: 1,
+    refetchInterval: (query) => {
+      return !query.state.data ? 2000 : false;
+    },
   });
 
   const {
@@ -42,6 +45,8 @@ export function useGoGame(gameId: string, token?: string | null) {
     enabled: !!gameId && !!token,
     refetchInterval: (query) => {
       const data = query.state.data;
+
+      if (!data) return 2000;
       return data?.status === "IN_PROGRESS" || data?.status === "SCORING" ? 1000 : false;
     },
     refetchOnWindowFocus: true,
@@ -49,18 +54,22 @@ export function useGoGame(gameId: string, token?: string | null) {
   });
 
   const createGameMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (settings?: { boardSize?: number; komi?: number; timeControlMinutes?: number }) => {
       console.log('Creating Go game with participants:', participants);
       
       const blackPlayerId = participants[0] || currentUserId || undefined;
       const whitePlayerId = participants[1] || (blackPlayerId ? 'AI-WHITE' : undefined);
       
       console.log('Black player:', blackPlayerId, 'White player:', whitePlayerId);
+      console.log('Game settings:', settings);
       
       return createGame({
         gameId: gameId,
         blackPlayerId,
         whitePlayerId,
+        boardSize: settings?.boardSize,
+        komi: settings?.komi,
+        timeControlMinutes: settings?.timeControlMinutes,
       }, token);
     },
     onSuccess: () => {
@@ -81,12 +90,10 @@ export function useGoGame(gameId: string, token?: string | null) {
     },
   });
 
+
   useEffect(() => {
     if (isError && !attemptedCreate && token) {
-      console.log(`Go game ${gameId} not found, attempting to create...`);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAttemptedCreate(true);
-      createGameMutation.mutate();
+      console.log(`Go game ${gameId} not found, waiting for host to create...`);
     }
   }, [isError, attemptedCreate, gameId, token]);
 
@@ -178,6 +185,7 @@ export function useGoGame(gameId: string, token?: string | null) {
     bothPlayersReady,
     isLoading: isLoading || createGameMutation.isPending,
     isError: isError && attemptedCreate,
+    gameExists: !isError && !isLoading && !!gameState,
     isGameOver,
     isInScoringPhase,
     isMyTurn,
@@ -185,6 +193,8 @@ export function useGoGame(gameId: string, token?: string | null) {
     myColor,
     opponentId,
     gameDetails,
+    createGame: (settings?: { boardSize?: number; komi?: number; timeControlMinutes?: number }) => createGameMutation.mutate(settings),
+    isCreateGamePending: createGameMutation.isPending,
     makeMove: (row: number, col: number) => moveMutation.mutate({ row, col }),
     pass: () => passMutation.mutate(),
     resumeGame: () => resumeMutation.mutate(),

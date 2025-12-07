@@ -1,4 +1,4 @@
-import {useState, useCallback} from "react";
+import {useState, useCallback, useEffect} from "react";
 import {useParams} from "react-router-dom";
 import {useKeycloak} from "../context/KeycloakContext";
 import {useGoGame} from "../hooks/useGoGame";
@@ -38,12 +38,15 @@ export default function GoGame() {
         bothPlayersReady,
         isLoading,
         isError,
+        gameExists,
         isGameOver,
         isInScoringPhase,
         isMyTurn,
         myColor,
         myId,
         gameDetails,
+        createGame: createGameFromHook,
+        isCreateGamePending,
         makeMove,
         pass,
         resumeGame,
@@ -98,8 +101,14 @@ export default function GoGame() {
 
     const [showSettings, setShowSettings] = useState(true);
     const [gameSettings, setGameSettings] = useState<GameSettings>(DEFAULT_GAME_SETTINGS);
+    const [settingsSynced, setSettingsSynced] = useState(false);
 
-    const isHost = myId === gameDetails?.blackPlayerId || !gameDetails?.blackPlayerId;
+    const urlParams = new URLSearchParams(window.location.search);
+    const participantsParam = urlParams.get('participants');
+    const participants = participantsParam ? participantsParam.split(',').filter(p => p.trim() !== '') : [];
+    const isHost = !gameExists && (participants.length === 0 || participants[0] === myId || myId === participants[0]);
+
+    const shouldShowSettings = showSettings && !gameExists;
 
     const handleTimeOut = useCallback((player: 'BLACK' | 'WHITE') => {
         console.log(`${player} ran out of time!`);
@@ -117,12 +126,36 @@ export default function GoGame() {
         initialTimeMs: gameSettings.timeControlMinutes * 60 * 1000,
         currentPlayer: currentPlayer as 'BLACK' | 'WHITE' | 'EMPTY',
         isGameOver,
-        isGameStarted: !showSettings && status === 'IN_PROGRESS',
+        isGameStarted: !shouldShowSettings && status === 'IN_PROGRESS',
         onTimeOut: handleTimeOut,
     });
 
+    useEffect(() => {
+        if (gameExists && gameDetails && !settingsSynced) {
+            const syncedSettings: GameSettings = {
+                boardSize: (gameDetails.boardSize as 9 | 13 | 19) || DEFAULT_GAME_SETTINGS.boardSize,
+                komi: gameDetails.komi || DEFAULT_GAME_SETTINGS.komi,
+                scoringSystem: DEFAULT_GAME_SETTINGS.scoringSystem, // Not stored in backend yet
+                timeControlMinutes: gameDetails.timeControlMinutes || DEFAULT_GAME_SETTINGS.timeControlMinutes,
+                handicap: DEFAULT_GAME_SETTINGS.handicap, // Not stored in backend yet
+            };
+            console.log('Syncing game settings from backend:', syncedSettings);
+            setGameSettings(syncedSettings);
+            setSettingsSynced(true);
+            setShowSettings(false);
+
+            resetTimers(syncedSettings.timeControlMinutes * 60 * 1000);
+        }
+    }, [gameExists, gameDetails, settingsSynced, resetTimers]);
+
     const handleStartGame = (settings: GameSettings) => {
         setGameSettings(settings);
+        // Create the game with the chosen settings
+        createGameFromHook({
+            boardSize: settings.boardSize,
+            komi: settings.komi,
+            timeControlMinutes: settings.timeControlMinutes,
+        });
         setShowSettings(false);
         resetTimers(settings.timeControlMinutes * 60 * 1000);
         console.log('Starting game with settings:', settings);
@@ -135,8 +168,8 @@ export default function GoGame() {
         }
 
         const platformUrl = import.meta.env.VITE_PLATFORM_URL || "http://localhost";
-        const urlParams = new URLSearchParams(window.location.search);
-        const tokenFromQuery = urlParams.get("token");
+        const urlParamsNav = new URLSearchParams(window.location.search);
+        const tokenFromQuery = urlParamsNav.get("token");
         const authToken = token || tokenFromQuery;
 
         try {
@@ -155,10 +188,11 @@ export default function GoGame() {
         }
     };
 
-    if (showSettings && authenticated) {
+    if (shouldShowSettings && authenticated) {
         return (
             <GameSettingsScreen
                 isHost={isHost}
+                isLoading={isCreateGamePending}
                 onStartGame={handleStartGame}
                 onCancel={goBackToPlatform}
             />

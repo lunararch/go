@@ -30,6 +30,7 @@ export interface GoGameDto {
   blackCaptures: number;
   whiteCaptures: number;
   komi: number;
+  timeControlMinutes: number;
   consecutivePasses: number;
   endedAt: string | null;
 }
@@ -40,6 +41,7 @@ export interface CreateGameRequest {
   whitePlayerId?: string;
   boardSize?: number;
   komi?: number;
+  timeControlMinutes?: number;
 }
 
 function getHeaders(token?: string | null) {
@@ -59,6 +61,7 @@ export async function createGame(request: CreateGameRequest, token?: string | nu
     ...request,
     boardSize: request.boardSize ?? 19,
     komi: request.komi ?? 7.5,
+    timeControlMinutes: request.timeControlMinutes ?? 10,
   };
   
   console.log('Creating Go game with payload:', payload);

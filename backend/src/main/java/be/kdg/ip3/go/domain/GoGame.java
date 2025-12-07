@@ -14,6 +14,7 @@ public class GoGame {
     private GameStatus status;
     private final int boardSize;
     private final double komi;
+    private final int timeControlMinutes;
     private final String blackPlayerId;
     private final String whitePlayerId;
     private final LocalDateTime createdAt;
@@ -28,10 +29,14 @@ public class GoGame {
     private boolean whitePlayerConfirmedDeadStones;
 
     public GoGame(String blackPlayerId, String whitePlayerId) {
-        this(blackPlayerId, whitePlayerId, Board.STANDARD_SIZE, 7.5);
+        this(blackPlayerId, whitePlayerId, Board.STANDARD_SIZE, 7.5, 10);
     }
 
     public GoGame(String blackPlayerId, String whitePlayerId, int boardSize, double komi) {
+        this(blackPlayerId, whitePlayerId, boardSize, komi, 10);
+    }
+
+    public GoGame(String blackPlayerId, String whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
         this.gameId = GameId.generate();
         this.blackPlayerId = blackPlayerId;
         this.whitePlayerId = whitePlayerId;
@@ -40,6 +45,7 @@ public class GoGame {
         this.currentPlayer = StoneColor.BLACK;
         this.status = GameStatus.IN_PROGRESS;
         this.komi = komi;
+        this.timeControlMinutes = timeControlMinutes;
         this.createdAt = LocalDateTime.now();
         this.lastUpdatedAt = LocalDateTime.now();
         this.consecutivePasses = 0;
@@ -52,7 +58,7 @@ public class GoGame {
     }
 
     private GoGame(GameId gameId, Board board, StoneColor currentPlayer, GameStatus status,
-                   int boardSize, double komi, String blackPlayerId, String whitePlayerId,
+                   int boardSize, double komi, int timeControlMinutes, String blackPlayerId, String whitePlayerId,
                    LocalDateTime createdAt, LocalDateTime lastUpdatedAt, LocalDateTime endedAt,
                    int consecutivePasses, String lastBoardHash, int blackCaptures, int whiteCaptures,
                    DeadStones deadStones, boolean blackPlayerConfirmedDeadStones, boolean whitePlayerConfirmedDeadStones) {
@@ -62,6 +68,7 @@ public class GoGame {
         this.status = status;
         this.boardSize = boardSize;
         this.komi = komi;
+        this.timeControlMinutes = timeControlMinutes;
         this.blackPlayerId = blackPlayerId;
         this.whitePlayerId = whitePlayerId;
         this.createdAt = createdAt;
@@ -77,14 +84,14 @@ public class GoGame {
     }
 
     public static GoGame reconstruct(GameId gameId, Board board, StoneColor currentPlayer,
-                                     GameStatus status, int boardSize, double komi,
+                                     GameStatus status, int boardSize, double komi, int timeControlMinutes,
                                      String blackPlayerId, String whitePlayerId,
                                      LocalDateTime createdAt, LocalDateTime lastUpdatedAt,
                                      LocalDateTime endedAt, int consecutivePasses,
                                      String lastBoardHash, int blackCaptures, int whiteCaptures,
                                      DeadStones deadStones, boolean blackPlayerConfirmedDeadStones,
                                      boolean whitePlayerConfirmedDeadStones) {
-        return new GoGame(gameId, board, currentPlayer, status, boardSize, komi,
+        return new GoGame(gameId, board, currentPlayer, status, boardSize, komi, timeControlMinutes,
                 blackPlayerId, whitePlayerId, createdAt, lastUpdatedAt, endedAt,
                 consecutivePasses, lastBoardHash, blackCaptures, whiteCaptures,
                 deadStones, blackPlayerConfirmedDeadStones, whitePlayerConfirmedDeadStones);

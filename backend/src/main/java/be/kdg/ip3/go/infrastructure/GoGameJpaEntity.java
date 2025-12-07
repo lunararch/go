@@ -38,6 +38,9 @@ public class GoGameJpaEntity {
     @Column(name = "komi", nullable = false)
     private double komi;
 
+    @Column(name = "time_control_minutes", nullable = false)
+    private int timeControlMinutes;
+
     @Column(name = "black_player_id", nullable = false)
     private String blackPlayerId;
 
@@ -82,6 +85,7 @@ public class GoGameJpaEntity {
         entity.setCurrentPlayer(game.getCurrentPlayer());
         entity.setStatus(game.getStatus());
         entity.setKomi(game.getKomi());
+        entity.setTimeControlMinutes(game.getTimeControlMinutes());
         entity.setBlackPlayerId(game.getBlackPlayerId());
         entity.setWhitePlayerId(game.getWhitePlayerId());
         entity.setCreatedAt(game.getCreatedAt());
@@ -107,6 +111,7 @@ public class GoGameJpaEntity {
                 status,
                 boardSize,
                 komi,
+                timeControlMinutes,
                 blackPlayerId,
                 whitePlayerId,
                 createdAt,

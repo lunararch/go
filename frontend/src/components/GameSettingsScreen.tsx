@@ -14,12 +14,14 @@ import './GameSettingsScreen.css';
 
 interface GameSettingsScreenProps {
   isHost: boolean;
+  isLoading?: boolean;
   onStartGame: (settings: GameSettings) => void;
   onCancel?: () => void;
 }
 
 export default function GameSettingsScreen({
   isHost,
+  isLoading = false,
   onStartGame,
   onCancel,
 }: GameSettingsScreenProps) {
@@ -206,11 +208,11 @@ export default function GameSettingsScreen({
         </div>
 
         <div className="settings-actions">
-          <button onClick={handleStartGame} className="start-button">
-            🎮 Start Game
+          <button onClick={handleStartGame} className="start-button" disabled={isLoading}>
+            {isLoading ? '⏳ Creating Game...' : '🎮 Start Game'}
           </button>
           {onCancel && (
-            <button onClick={onCancel} className="cancel-button">
+            <button onClick={onCancel} className="cancel-button" disabled={isLoading}>
               Cancel
             </button>
           )}
