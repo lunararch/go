@@ -1,6 +1,20 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 
+# Accept ALL build arguments for Vite environment variables
+ARG VITE_AUTH_URL=/auth
+ARG VITE_AUTH_REALM=boardgame-realm
+ARG VITE_AUTH_CLIENT=boardgame-frontend
+ARG VITE_GO_SERVICE=/api/game
+ARG VITE_REDIRECT_URI
+
+# Set as environment variables for Vite build
+ENV VITE_AUTH_URL=${VITE_AUTH_URL}
+ENV VITE_AUTH_REALM=${VITE_AUTH_REALM}
+ENV VITE_AUTH_CLIENT=${VITE_AUTH_CLIENT}
+ENV VITE_GO_SERVICE=${VITE_GO_SERVICE}
+ENV VITE_REDIRECT_URI=${VITE_REDIRECT_URI}
+
 # Copy package files
 COPY package.json package-lock.json ./
 
