@@ -74,13 +74,13 @@ export function useGoGame(gameId: string) {
         timeControlMinutes: settings?.timeControlMinutes,
       });
     },
-    onSuccess: () => {
+      onSuccess: async () => {
       console.log('Go game created successfully');
       setAttemptedCreate(true);
-      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
-      queryClient.invalidateQueries({ queryKey: ["go-game-details", gameId] });
-      refetchState();
-      refetchDetails();
+          await queryClient.invalidateQueries({queryKey: ["go-game-state", gameId]});
+          await queryClient.invalidateQueries({queryKey: ["go-game-details", gameId]});
+          await refetchState();
+          await refetchDetails();
     },
     onError: (error) => {
       console.log('Go game creation failed (may already exist):', error);
@@ -102,44 +102,44 @@ export function useGoGame(gameId: string) {
   const moveMutation = useMutation({
     mutationFn: ({ row, col }: { row: number; col: number }) =>
         apiMakeMove(gameId, row, col),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+      onSuccess: async () => {
+          await queryClient.invalidateQueries({queryKey: ["go-game-state", gameId]});
     },
   });
 
   const passMutation = useMutation({
       mutationFn: () => apiPass(gameId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+      onSuccess: async () => {
+          await queryClient.invalidateQueries({queryKey: ["go-game-state", gameId]});
     },
   });
 
   const resumeMutation = useMutation({
       mutationFn: () => apiResumeGame(gameId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+      onSuccess: async () => {
+          await queryClient.invalidateQueries({queryKey: ["go-game-state", gameId]});
     },
   });
 
   const toggleDeadStoneMutation = useMutation({
     mutationFn: ({ row, col }: { row: number; col: number }) =>
         apiToggleDeadStone(gameId, row, col),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+      onSuccess: async () => {
+          await queryClient.invalidateQueries({queryKey: ["go-game-state", gameId]});
     },
   });
 
   const confirmDeadStonesMutation = useMutation({
       mutationFn: () => apiConfirmDeadStones(gameId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+      onSuccess: async () => {
+          await queryClient.invalidateQueries({queryKey: ["go-game-state", gameId]});
     },
   });
 
   const resignMutation = useMutation({
       mutationFn: () => apiResign(gameId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
+      onSuccess: async () => {
+          await queryClient.invalidateQueries({queryKey: ["go-game-state", gameId]});
     },
   });
 

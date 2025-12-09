@@ -1,4 +1,22 @@
 import {useState} from 'react';
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    CardContent,
+    CircularProgress,
+    Container,
+    Divider,
+    List,
+    ListItem,
+    ListItemText,
+    Stack,
+    TextField,
+    ToggleButton,
+    ToggleButtonGroup,
+    Typography,
+} from '@mui/material';
 import type {GameSettings, ScoringSystem,} from '../types';
 import {
     BOARD_SIZE_OPTIONS,
@@ -7,7 +25,6 @@ import {
     KOMI_PRESETS,
     TIME_CONTROL_OPTIONS,
 } from '../types';
-import './GameSettingsScreen.css';
 
 interface GameSettingsScreenProps {
   isHost: boolean;
@@ -25,24 +42,30 @@ export default function GameSettingsScreen({
   const [settings, setSettings] = useState<GameSettings>(DEFAULT_GAME_SETTINGS);
   const [customKomi, setCustomKomi] = useState(false);
 
-  const handleBoardSizeChange = (size: 9 | 13 | 19) => {
-    setSettings((prev) => ({ ...prev, boardSize: size }));
+    const handleBoardSizeChange = (_event: React.MouseEvent<HTMLElement>, size: 9 | 13 | 19 | null) => {
+        if (size !== null) {
+            setSettings((prev) => ({...prev, boardSize: size}));
+        }
   };
 
-  const handleScoringSystemChange = (system: ScoringSystem) => {
-    setSettings((prev) => {
-      const defaultKomi = system === 'CHINESE' ? 7.5 : 6.5;
-      return {
-        ...prev,
-        scoringSystem: system,
-        komi: customKomi ? prev.komi : defaultKomi,
-      };
-    });
+    const handleScoringSystemChange = (_event: React.MouseEvent<HTMLElement>, system: ScoringSystem | null) => {
+        if (system !== null) {
+            setSettings((prev) => {
+                const defaultKomi = system === 'CHINESE' ? 7.5 : 6.5;
+                return {
+                    ...prev,
+                    scoringSystem: system,
+                    komi: customKomi ? prev.komi : defaultKomi,
+                };
+            });
+        }
   };
 
-  const handleKomiChange = (komi: number) => {
-    setSettings((prev) => ({ ...prev, komi }));
-    setCustomKomi(false);
+    const handleKomiChange = (_event: React.MouseEvent<HTMLElement>, komi: number | null) => {
+        if (komi !== null) {
+            setSettings((prev) => ({...prev, komi}));
+            setCustomKomi(false);
+        }
   };
 
   const handleCustomKomiChange = (value: string) => {
@@ -53,12 +76,16 @@ export default function GameSettingsScreen({
     }
   };
 
-  const handleTimeControlChange = (minutes: number) => {
-    setSettings((prev) => ({ ...prev, timeControlMinutes: minutes }));
+    const handleTimeControlChange = (_event: React.MouseEvent<HTMLElement>, minutes: number | null) => {
+        if (minutes !== null) {
+            setSettings((prev) => ({...prev, timeControlMinutes: minutes}));
+        }
   };
 
-  const handleHandicapChange = (handicap: number) => {
-    setSettings((prev) => ({ ...prev, handicap }));
+    const handleHandicapChange = (_event: React.MouseEvent<HTMLElement>, handicap: number | null) => {
+        if (handicap !== null) {
+            setSettings((prev) => ({...prev, handicap}));
+        }
   };
 
   const handleStartGame = () => {
@@ -67,152 +94,257 @@ export default function GameSettingsScreen({
 
   if (!isHost) {
     return (
-      <div className="game-settings-screen">
-        <div className="settings-container waiting">
-          <h2>⏳ Waiting for Host</h2>
-          <p>The game host is configuring the settings...</p>
-          <div className="waiting-animation">
-            <div className="stone black"></div>
-            <div className="stone white"></div>
-          </div>
-          {onCancel && (
-            <button onClick={onCancel} className="cancel-button">
-              Leave Lobby
-            </button>
-          )}
-        </div>
-      </div>
+        <Container maxWidth="sm">
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '100vh',
+                    gap: 3,
+                }}
+            >
+                <Card elevation={3} sx={{width: '100%'}}>
+                    <CardContent sx={{textAlign: 'center', p: 4}}>
+                        <Typography variant="h4" gutterBottom>
+                            ⏳ Waiting for Host
+                        </Typography>
+                        <Typography variant="body1" color="text.secondary" paragraph>
+                            The game host is configuring the settings...
+                        </Typography>
+                        <Box sx={{display: 'flex', justifyContent: 'center', gap: 2, my: 3}}>
+                            <Box
+                                sx={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: '50%',
+                                    bgcolor: '#1a1a1a',
+                                    border: '2px solid #000',
+                                    animation: 'bounce 1s ease-in-out infinite',
+                                    '@keyframes bounce': {
+                                        '0%, 100%': {transform: 'translateY(0)'},
+                                        '50%': {transform: 'translateY(-10px)'},
+                                    },
+                                }}
+                            />
+                            <Box
+                                sx={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: '50%',
+                                    bgcolor: '#ffffff',
+                                    border: '2px solid #000',
+                                    animation: 'bounce 1s ease-in-out infinite 0.5s',
+                                    '@keyframes bounce': {
+                                        '0%, 100%': {transform: 'translateY(0)'},
+                                        '50%': {transform: 'translateY(-10px)'},
+                                    },
+                                }}
+                            />
+                        </Box>
+                        {onCancel && (
+                            <Button variant="outlined" onClick={onCancel} fullWidth>
+                                Leave Lobby
+                            </Button>
+                        )}
+                    </CardContent>
+                </Card>
+            </Box>
+        </Container>
     );
   }
 
   return (
-    <div className="game-settings-screen">
-      <div className="settings-container">
-        <h2>⚙️ Game Settings</h2>
-        <p className="settings-subtitle">Configure the game before starting</p>
+      <Container maxWidth="md">
+          <Box sx={{py: 4}}>
+              <Card elevation={3}>
+                  <CardContent sx={{p: 4}}>
+                      <Typography variant="h4" gutterBottom>
+                          ⚙️ Game Settings
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" paragraph>
+                          Configure the game before starting
+                      </Typography>
 
-        <div className="setting-group">
-          <label className="setting-label">Board Size</label>
-          <div className="button-group">
-            {BOARD_SIZE_OPTIONS.map((size) => (
-              <button
-                key={size}
-                className={`option-button ${settings.boardSize === size ? 'active' : ''}`}
-                onClick={() => handleBoardSizeChange(size)}
-              >
-                {size}×{size}
-              </button>
-            ))}
-          </div>
-        </div>
+                      <Stack spacing={4} sx={{mt: 3}}>
+                          <Box>
+                              <Typography variant="h6" gutterBottom>
+                                  Board Size
+                              </Typography>
+                              <ToggleButtonGroup
+                                  value={settings.boardSize}
+                                  exclusive
+                                  onChange={handleBoardSizeChange}
+                                  fullWidth
+                              >
+                                  {BOARD_SIZE_OPTIONS.map((size) => (
+                                      <ToggleButton key={size} value={size}>
+                                          {size}×{size}
+                                      </ToggleButton>
+                                  ))}
+                              </ToggleButtonGroup>
+                          </Box>
 
-        <div className="setting-group">
-          <label className="setting-label">Scoring System</label>
-          <div className="button-group">
-            <button
-              className={`option-button ${settings.scoringSystem === 'CHINESE' ? 'active' : ''}`}
-              onClick={() => handleScoringSystemChange('CHINESE')}
-            >
-              🇨🇳 Chinese
-            </button>
-            <button
-              className={`option-button ${settings.scoringSystem === 'JAPANESE' ? 'active' : ''}`}
-              onClick={() => handleScoringSystemChange('JAPANESE')}
-            >
-              🇯🇵 Japanese
-            </button>
-          </div>
-          <p className="setting-description">
-            {settings.scoringSystem === 'CHINESE'
-              ? 'Chinese: Score = Stones on board + Territory'
-              : 'Japanese: Score = Captured stones + Territory'}
-          </p>
-        </div>
+                          <Box>
+                              <Typography variant="h6" gutterBottom>
+                                  Scoring System
+                              </Typography>
+                              <ToggleButtonGroup
+                                  value={settings.scoringSystem}
+                                  exclusive
+                                  onChange={handleScoringSystemChange}
+                                  fullWidth
+                              >
+                                  <ToggleButton value="CHINESE">🇨🇳 Chinese</ToggleButton>
+                                  <ToggleButton value="JAPANESE">🇯🇵 Japanese</ToggleButton>
+                              </ToggleButtonGroup>
+                              <Alert severity="info" sx={{mt: 1}}>
+                                  {settings.scoringSystem === 'CHINESE'
+                                      ? 'Chinese: Score = Stones on board + Territory'
+                                      : 'Japanese: Score = Captured stones + Territory'}
+                              </Alert>
+                          </Box>
 
-        <div className="setting-group">
-          <label className="setting-label">Komi (White's compensation)</label>
-          <div className="button-group">
-            {KOMI_PRESETS[settings.scoringSystem].map((komi) => (
-              <button
-                key={komi}
-                className={`option-button ${settings.komi === komi && !customKomi ? 'active' : ''}`}
-                onClick={() => handleKomiChange(komi)}
-              >
-                {komi}
-              </button>
-            ))}
-            <div className="custom-input-wrapper">
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                max="100"
-                value={customKomi ? settings.komi : ''}
-                placeholder="Custom"
-                onChange={(e) => handleCustomKomiChange(e.target.value)}
-                className={`custom-input ${customKomi ? 'active' : ''}`}
-              />
-            </div>
-          </div>
-        </div>
+                          <Box>
+                              <Typography variant="h6" gutterBottom>
+                                  Komi (White&apos;s compensation)
+                              </Typography>
+                              <Stack direction="row" spacing={1} sx={{mb: 1}}>
+                                  <ToggleButtonGroup
+                                      value={!customKomi ? settings.komi : null}
+                                      exclusive
+                                      onChange={handleKomiChange}
+                                      sx={{flexGrow: 1}}
+                                  >
+                                      {KOMI_PRESETS[settings.scoringSystem].map((komi) => (
+                                          <ToggleButton key={komi} value={komi}>
+                                              {komi}
+                                          </ToggleButton>
+                                      ))}
+                                  </ToggleButtonGroup>
+                                  <TextField
+                                      type="number"
+                                      inputProps={{step: 0.5, min: 0, max: 100}}
+                                      value={customKomi ? settings.komi : ''}
+                                      placeholder="Custom"
+                                      onChange={(e) => handleCustomKomiChange(e.target.value)}
+                                      sx={{width: 100}}
+                                      size="small"
+                                  />
+                              </Stack>
+                          </Box>
 
-        <div className="setting-group">
-          <label className="setting-label">⏱️ Time Control (per player)</label>
-          <div className="button-group time-control">
-            {TIME_CONTROL_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                className={`option-button ${settings.timeControlMinutes === option.value ? 'active' : ''}`}
-                onClick={() => handleTimeControlChange(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+                          <Box>
+                              <Typography variant="h6" gutterBottom>
+                                  ⏱️ Time Control (per player)
+                              </Typography>
+                              <ToggleButtonGroup
+                                  value={settings.timeControlMinutes}
+                                  exclusive
+                                  onChange={handleTimeControlChange}
+                                  fullWidth
+                              >
+                                  {TIME_CONTROL_OPTIONS.map((option) => (
+                                      <ToggleButton key={option.value} value={option.value}>
+                                          {option.label}
+                                      </ToggleButton>
+                                  ))}
+                              </ToggleButtonGroup>
+                          </Box>
 
-        <div className="setting-group">
-          <label className="setting-label">Handicap Stones</label>
-          <div className="button-group handicap">
-            {HANDICAP_OPTIONS.map((h) => (
-              <button
-                key={h}
-                className={`option-button ${settings.handicap === h ? 'active' : ''}`}
-                onClick={() => handleHandicapChange(h)}
-              >
-                {h === 0 ? 'None' : h}
-              </button>
-            ))}
-          </div>
-          {settings.handicap > 0 && (
-            <p className="setting-description">
-              Black starts with {settings.handicap} stones placed on the board
-            </p>
-          )}
-        </div>
+                          <Box>
+                              <Typography variant="h6" gutterBottom>
+                                  Handicap Stones
+                              </Typography>
+                              <ToggleButtonGroup
+                                  value={settings.handicap}
+                                  exclusive
+                                  onChange={handleHandicapChange}
+                                  fullWidth
+                              >
+                                  {HANDICAP_OPTIONS.map((h) => (
+                                      <ToggleButton key={h} value={h}>
+                                          {h === 0 ? 'None' : h}
+                                      </ToggleButton>
+                                  ))}
+                              </ToggleButtonGroup>
+                              {settings.handicap > 0 && (
+                                  <Alert severity="info" sx={{mt: 1}}>
+                                      Black starts with {settings.handicap} stones placed on the board
+                                  </Alert>
+                              )}
+                          </Box>
 
-        <div className="settings-summary">
-          <h3>📋 Game Summary</h3>
-          <ul>
-            <li><strong>Board:</strong> {settings.boardSize}×{settings.boardSize}</li>
-            <li><strong>Scoring:</strong> {settings.scoringSystem}</li>
-            <li><strong>Komi:</strong> {settings.komi} points</li>
-            <li><strong>Time:</strong> {settings.timeControlMinutes} minutes per player</li>
-            {settings.handicap > 0 && <li><strong>Handicap:</strong> {settings.handicap} stones</li>}
-          </ul>
-        </div>
+                          <Divider/>
 
-        <div className="settings-actions">
-          <button onClick={handleStartGame} className="start-button" disabled={isLoading}>
-            {isLoading ? '⏳ Creating Game...' : '🎮 Start Game'}
-          </button>
-          {onCancel && (
-            <button onClick={onCancel} className="cancel-button" disabled={isLoading}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+                          <Box>
+                              <Typography variant="h6" gutterBottom>
+                                  📋 Game Summary
+                              </Typography>
+                              <List dense>
+                                  <ListItem>
+                                      <ListItemText
+                                          primary="Board"
+                                          secondary={`${settings.boardSize}×${settings.boardSize}`}
+                                      />
+                                  </ListItem>
+                                  <ListItem>
+                                      <ListItemText
+                                          primary="Scoring"
+                                          secondary={settings.scoringSystem}
+                                      />
+                                  </ListItem>
+                                  <ListItem>
+                                      <ListItemText
+                                          primary="Komi"
+                                          secondary={`${settings.komi} points`}
+                                      />
+                                  </ListItem>
+                                  <ListItem>
+                                      <ListItemText
+                                          primary="Time"
+                                          secondary={`${settings.timeControlMinutes} minutes per player`}
+                                      />
+                                  </ListItem>
+                                  {settings.handicap > 0 && (
+                                      <ListItem>
+                                          <ListItemText
+                                              primary="Handicap"
+                                              secondary={`${settings.handicap} stones`}
+                                          />
+                                      </ListItem>
+                                  )}
+                              </List>
+                          </Box>
+
+                          <Stack direction="row" spacing={2}>
+                              <Button
+                                  variant="contained"
+                                  size="large"
+                                  onClick={handleStartGame}
+                                  disabled={isLoading}
+                                  fullWidth
+                                  startIcon={isLoading ? <CircularProgress size={20}/> : null}
+                              >
+                                  {isLoading ? 'Creating Game...' : '🎮 Start Game'}
+                              </Button>
+                              {onCancel && (
+                                  <Button
+                                      variant="outlined"
+                                      size="large"
+                                      onClick={onCancel}
+                                      disabled={isLoading}
+                                      fullWidth
+                                  >
+                                      Cancel
+                                  </Button>
+                              )}
+                          </Stack>
+                      </Stack>
+                  </CardContent>
+              </Card>
+          </Box>
+      </Container>
   );
 }

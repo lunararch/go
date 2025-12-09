@@ -31,7 +31,7 @@ public class GameEndedMessage extends GameEvent {
         return new GameEndedMessage(gameInstanceId, winnerId, loserId, "win");
     }
 
-    public static GameEndedMessage draw(String gameInstanceId) {
+    public static GameEndedMessage draw(String gameInstanceId, String player1Id, String player2Id) {
         return new GameEndedMessage(gameInstanceId, null, null, "draw");
     }
 

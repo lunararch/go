@@ -1,14 +1,15 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { KeycloakProvider } from "./context/KeycloakContext";
+import {BrowserRouter as Router, Route, Routes} from "react-router-dom";
+import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import {KeycloakProvider} from "./context/KeycloakContext";
 import GoGame from "./pages/GoGame";
-import "./App.css";
+import {Box, Container, Typography} from "@mui/material";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
       retry: 1,
+        staleTime: 1000,
     },
   },
 });
@@ -23,10 +24,25 @@ function App() {
             <Route
               path="/"
               element={
-                <div style={{ textAlign: "center", marginTop: "50px" }}>
-                  <h1>Go Game</h1>
-                  <p>Navigate to /game/:gameId to play</p>
-                </div>
+                  <Container maxWidth="md">
+                      <Box
+                          sx={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              minHeight: '100vh',
+                              textAlign: 'center',
+                          }}
+                      >
+                          <Typography variant="h2" gutterBottom>
+                              Go Game
+                          </Typography>
+                          <Typography variant="body1" color="text.secondary">
+                              Navigate to /game/:gameId to play
+                          </Typography>
+                      </Box>
+                  </Container>
               }
             />
           </Routes>

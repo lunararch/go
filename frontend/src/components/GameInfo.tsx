@@ -1,4 +1,4 @@
-import "./GameInfo.css";
+import {Box, Card, CardContent, Chip, Divider, Stack, Typography} from "@mui/material";
 import PlayerTimer from "./PlayerTimer";
 
 interface GameInfoProps {
@@ -47,86 +47,149 @@ export default function GameInfo({
     return s.replace(/_/g, " ");
   };
 
+    const getStatusColor = () => {
+        if (isGameOver) return "default";
+        if (isInScoringPhase) return "warning";
+        return "primary";
+    };
+
   return (
-    <div className="game-info">
-      <h2>Go ({boardSize}×{boardSize})</h2>
+      <Stack spacing={2}>
+          <Card elevation={2}>
+              <CardContent>
+                  <Typography variant="h5" gutterBottom>
+                      Go ({boardSize}×{boardSize})
+                  </Typography>
+
+                  <Chip
+                      label={formatStatus(status)}
+                      color={getStatusColor()}
+                      sx={{width: '100%', mt: 1, mb: 1}}
+                  />
+
+                  {isMyTurn && (
+                      <Chip
+                          label="⚡ Your Turn!"
+                          color="success"
+                          sx={{width: '100%', mt: 1}}
+                      />
+                  )}
+                  {isInScoringPhase && (
+                      <Chip
+                          label="📊 Mark dead stones"
+                          color="info"
+                          sx={{width: '100%', mt: 1}}
+                      />
+                  )}
+              </CardContent>
+          </Card>
 
       {showTimers && (
-        <div className="info-section timers-section">
-          <h3>⏱️ Time</h3>
-          <div className="timers-container">
-            <PlayerTimer
-              color="BLACK"
-              timeFormatted={blackTimeFormatted}
-              isActive={isBlackTimerActive ?? false}
-              timeMs={blackTimeMs ?? 0}
-            />
-            <PlayerTimer
-              color="WHITE"
-              timeFormatted={whiteTimeFormatted}
-              isActive={isWhiteTimerActive ?? false}
-              timeMs={whiteTimeMs ?? 0}
-            />
-          </div>
-        </div>
+          <Card elevation={2}>
+              <CardContent>
+                  <Typography variant="h6" gutterBottom>
+                      ⏱️ Time
+                  </Typography>
+                  <Stack spacing={2}>
+                      <PlayerTimer
+                          color="BLACK"
+                          timeFormatted={blackTimeFormatted}
+                          isActive={isBlackTimerActive ?? false}
+                          timeMs={blackTimeMs ?? 0}
+                      />
+                      <PlayerTimer
+                          color="WHITE"
+                          timeFormatted={whiteTimeFormatted}
+                          isActive={isWhiteTimerActive ?? false}
+                          timeMs={whiteTimeMs ?? 0}
+                      />
+                  </Stack>
+              </CardContent>
+          </Card>
       )}
 
-      <div className="info-section">
-        <h3>Current Turn</h3>
-        <div className={`status ${isGameOver ? "finished" : isInScoringPhase ? "scoring" : "in-progress"}`}>
-          {formatStatus(status)}
-        </div>
-        {isMyTurn && <div className="your-turn-indicator">⚡ Your Turn!</div>}
-        {isInScoringPhase && <div className="scoring-indicator">📊 Mark dead stones</div>}
-      </div>
+          <Card elevation={2}>
+              <CardContent>
+                  <Typography variant="h6" gutterBottom>
+                      Captures
+                  </Typography>
+                  <Stack spacing={2}>
+                      <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                          <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                              <Box
+                                  sx={{
+                                      width: 24,
+                                      height: 24,
+                                      borderRadius: '50%',
+                                      bgcolor: '#1a1a1a',
+                                      border: '1px solid #000',
+                                  }}
+                              />
+                              <Typography>Black</Typography>
+                          </Box>
+                          <Chip label={blackCaptures} size="small"/>
+                      </Box>
+                      <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                          <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                              <Box
+                                  sx={{
+                                      width: 24,
+                                      height: 24,
+                                      borderRadius: '50%',
+                                      bgcolor: '#ffffff',
+                                      border: '1px solid #000',
+                                  }}
+                              />
+                              <Typography>White</Typography>
+                          </Box>
+                          <Chip label={whiteCaptures} size="small"/>
+                      </Box>
+                  </Stack>
+              </CardContent>
+          </Card>
 
-      <div className="info-section">
-        <h3>Captures</h3>
-        <div className="captures">
-          <div className="capture-row">
-            <div className="stone-icon black" />
-            <div className="capture-info">
-              <span className="capture-label">Black</span>
-              <span className="capture-count">{blackCaptures}</span>
-            </div>
-          </div>
-          <div className="capture-row">
-            <div className="stone-icon white" />
-            <div className="capture-info">
-              <span className="capture-label">White</span>
-              <span className="capture-count">{whiteCaptures}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="info-section">
-        <h3>Game Details</h3>
-        <div className="game-details">
-          <div className="detail-row">
-            <span className="detail-label">Komi</span>
-            <span className="detail-value">{komi}</span>
-          </div>
-          <div className="detail-row">
-            <span className="detail-label">Passes</span>
-            <span className="detail-value">{consecutivePasses} / 2</span>
-          </div>
-          {scoringSystem && (
-            <div className="detail-row">
-              <span className="detail-label">Scoring</span>
-              <span className="detail-value">
-                {scoringSystem === 'CHINESE' ? '🇨🇳 Chinese' : '🇯🇵 Japanese'}
-              </span>
-            </div>
-          )}
-        </div>
-        {myColor && (
-          <div className="player-color">
-            <div className={`stone-icon ${myColor.toLowerCase()}`} />
-            <span className="player-color-text">You play as {myColor}</span>
-          </div>
-        )}
-      </div>
-    </div>
+          <Card elevation={2}>
+              <CardContent>
+                  <Typography variant="h6" gutterBottom>
+                      Game Details
+                  </Typography>
+                  <Stack spacing={1.5}>
+                      <Box sx={{display: 'flex', justifyContent: 'space-between'}}>
+                          <Typography color="text.secondary">Komi</Typography>
+                          <Typography fontWeight="medium">{komi}</Typography>
+                      </Box>
+                      <Box sx={{display: 'flex', justifyContent: 'space-between'}}>
+                          <Typography color="text.secondary">Passes</Typography>
+                          <Typography fontWeight="medium">{consecutivePasses} / 2</Typography>
+                      </Box>
+                      {scoringSystem && (
+                          <Box sx={{display: 'flex', justifyContent: 'space-between'}}>
+                              <Typography color="text.secondary">Scoring</Typography>
+                              <Typography fontWeight="medium">
+                                  {scoringSystem === 'CHINESE' ? '🇨🇳 Chinese' : '🇯🇵 Japanese'}
+                              </Typography>
+                          </Box>
+                      )}
+                  </Stack>
+                  {myColor && (
+                      <>
+                          <Divider sx={{my: 2}}/>
+                          <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                              <Box
+                                  sx={{
+                                      width: 24,
+                                      height: 24,
+                                      borderRadius: '50%',
+                                      bgcolor: myColor === 'BLACK' ? '#1a1a1a' : '#ffffff',
+                                      border: '1px solid #000',
+                                  }}
+                              />
+                              <Typography>You play as {myColor}</Typography>
+                          </Box>
+                      </>
+                  )}
+              </CardContent>
+          </Card>
+      </Stack>
   );
 }
