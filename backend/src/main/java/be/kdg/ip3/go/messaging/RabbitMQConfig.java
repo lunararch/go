@@ -20,10 +20,27 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY_PASS_MADE = "game.go.pass_made";
     public static final String ROUTING_KEY_GAME_ENDED = "game.go.game_ended";
     public static final String ROUTING_KEY_GAME_REGISTERED = "game.registered";
+    public static final String ROUTING_KEY_REGISTRATION_CONFIRMED = "game.go.registration_confirmed";
+    public static final String REGISTRATION_RESPONSE_QUEUE = "go.registration.response";
 
     @Bean
     public TopicExchange gameEventsExchange() {
         return new TopicExchange(GAME_EVENTS_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public org.springframework.amqp.core.Queue registrationResponseQueue() {
+        return new org.springframework.amqp.core.Queue(REGISTRATION_RESPONSE_QUEUE, true);
+    }
+
+    @Bean
+    public org.springframework.amqp.core.Binding registrationResponseBinding(
+            org.springframework.amqp.core.Queue registrationResponseQueue,
+            TopicExchange gameEventsExchange) {
+        return org.springframework.amqp.core.BindingBuilder
+                .bind(registrationResponseQueue)
+                .to(gameEventsExchange)
+                .with(ROUTING_KEY_REGISTRATION_CONFIRMED);
     }
 
     @Bean
@@ -33,7 +50,6 @@ public class RabbitMQConfig {
         // Configure to include type information for polymorphic deserialization
         DefaultClassMapper classMapper = new DefaultClassMapper();
         classMapper.setTrustedPackages("be.kdg.ip3.*");
-        converter.setClassMapper(classMapper);
 
         return converter;
     }

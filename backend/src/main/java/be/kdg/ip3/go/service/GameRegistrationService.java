@@ -21,6 +21,7 @@ public class GameRegistrationService {
     private final GameEventPublisher eventPublisher;
     private final AtomicBoolean isRegistered = new AtomicBoolean(false);
     private String registrationId;
+    private String platformGameId;
 
     @Value("${game.frontend.url:http://localhost:5174}")
     private String frontendUrl;
@@ -50,7 +51,10 @@ public class GameRegistrationService {
         }
 
         if (!isRegistered.get()) {
+            log.info("🔄 Registration not confirmed yet. Retrying...");
             attemptRegistration();
+        } else {
+            log.debug("✓ Game is registered. Platform GameID: {}", platformGameId);
         }
     }
 
@@ -74,19 +78,28 @@ public class GameRegistrationService {
 
             eventPublisher.publishGameRegistered(message);
 
-            // Mark as registered (optimistic - we assume if publishing succeeds, registration will work)
-            isRegistered.set(true);
-            log.info("✅ Successfully published game registration message. Registration ID: {}", registrationId);
+            log.info("📤 Published game registration message. Waiting for confirmation... Registration ID: {}", registrationId);
 
         } catch (Exception e) {
-            log.error("❌ Failed to register Go game with platform. Will retry in 2 minutes.", e);
+            log.error("❌ Failed to publish registration message. Will retry in 2 minutes.", e);
             // Keep isRegistered as false so we retry
+        }
+    }
+
+    public void confirmRegistration(String confirmedRegistrationId, String gameId) {
+        if (registrationId != null && registrationId.equals(confirmedRegistrationId)) {
+            isRegistered.set(true);
+            platformGameId = gameId;
+            log.info("✅ Game registration CONFIRMED! Platform GameID: {}", gameId);
+        } else {
+            log.warn("Received confirmation for unknown registration ID: {}", confirmedRegistrationId);
         }
     }
 
     public void markAsUnregistered() {
         isRegistered.set(false);
-        log.warn("Game marked as unregistered. Will resume registration attempts.");
+        platformGameId = null;
+        log.warn("⚠️ Game marked as unregistered. Will resume registration attempts every 2 minutes.");
     }
 
     public boolean isRegistered() {
@@ -95,6 +108,10 @@ public class GameRegistrationService {
 
     public String getRegistrationId() {
         return registrationId;
+    }
+
+    public String getPlatformGameId() {
+        return platformGameId;
     }
 
     private List<AchievementDto> getGoAchievements() {
