@@ -9,13 +9,13 @@ import {useGameTimer} from "../hooks/useGameTimer";
 import GoBoard from "../components/GoBoard";
 import GameInfo from "../components/GameInfo";
 import GameSettingsScreen from "../components/GameSettingsScreen";
-import type {GameSettings} from "../types/gameSettings";
-import {DEFAULT_GAME_SETTINGS} from "../types/gameSettings";
+import type {GameSettings} from "../types";
+import {DEFAULT_GAME_SETTINGS} from "../types";
 import "./GoGame.css";
 
 export default function GoGame() {
     const {gameId} = useParams<{ gameId: string }>();
-    const {token, authenticated, isAdmin} = useKeycloak();
+    const {token, isAdmin} = useKeycloak();
 
     const {exitGame, isEmbedded} = useArcOverlay({
         gameId: 'go',
@@ -39,6 +39,7 @@ export default function GoGame() {
         isLoading,
         isError,
         gameExists,
+        attemptedCreate,
         isGameOver,
         isInScoringPhase,
         isMyTurn,
@@ -104,9 +105,9 @@ export default function GoGame() {
     const urlParams = new URLSearchParams(window.location.search);
     const participantsParam = urlParams.get('participants');
     const participants = participantsParam ? participantsParam.split(',').filter(p => p.trim() !== '') : [];
-    const isHost = !gameExists && (participants.length === 0 || participants[0] === myId || myId === participants[0]);
+    const isHost = participants.length === 0 || participants[0] === myId || myId === participants[0];
 
-    const shouldShowSettings = showSettings && !gameExists;
+    const shouldShowSettings = showSettings && !gameExists && !attemptedCreate && isHost;
 
     const handleTimeOut = useCallback((player: 'BLACK' | 'WHITE') => {
         console.log(`${player} ran out of time!`);
@@ -133,9 +134,9 @@ export default function GoGame() {
             const syncedSettings: GameSettings = {
                 boardSize: (gameDetails.boardSize as 9 | 13 | 19) || DEFAULT_GAME_SETTINGS.boardSize,
                 komi: gameDetails.komi || DEFAULT_GAME_SETTINGS.komi,
-                scoringSystem: DEFAULT_GAME_SETTINGS.scoringSystem, // Not stored in backend yet
+                scoringSystem: DEFAULT_GAME_SETTINGS.scoringSystem,
                 timeControlMinutes: gameDetails.timeControlMinutes || DEFAULT_GAME_SETTINGS.timeControlMinutes,
-                handicap: DEFAULT_GAME_SETTINGS.handicap, // Not stored in backend yet
+                handicap: DEFAULT_GAME_SETTINGS.handicap,
             };
             console.log('Syncing game settings from backend:', syncedSettings);
             setGameSettings(syncedSettings);
@@ -148,7 +149,6 @@ export default function GoGame() {
 
     const handleStartGame = (settings: GameSettings) => {
         setGameSettings(settings);
-        // Create the game with the chosen settings
         createGameFromHook({
             boardSize: settings.boardSize,
             komi: settings.komi,
@@ -186,7 +186,7 @@ export default function GoGame() {
         }
     };
 
-    if (shouldShowSettings && authenticated) {
+    if (shouldShowSettings) {
         return (
             <GameSettingsScreen
                 isHost={isHost}
@@ -197,18 +197,12 @@ export default function GoGame() {
         );
     }
 
-    if (!authenticated) {
+    if (isLoading || (!gameExists && !isHost) || (!gameExists && attemptedCreate)) {
         return (
             <div className="go-game-container">
-                <div className="loading">Please log in to play</div>
-            </div>
-        );
-    }
-
-    if (isLoading) {
-        return (
-            <div className="go-game-container">
-                <div className="loading">Loading game...</div>
+                <div className="loading">
+                    {!gameExists && !isHost ? "Waiting for host to start game..." : "Loading game..."}
+                </div>
             </div>
         );
     }

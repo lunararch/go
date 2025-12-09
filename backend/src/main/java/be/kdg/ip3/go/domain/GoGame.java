@@ -28,8 +28,8 @@ public class GoGame {
     private boolean blackPlayerConfirmedDeadStones;
     private boolean whitePlayerConfirmedDeadStones;
 
-    public GoGame(ProfileId blackPlayerId, ProfileId whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
-        this.gameId = GameId.generate();
+    public GoGame(GameId gameId, ProfileId blackPlayerId, ProfileId whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
+        this.gameId = gameId != null ? gameId : GameId.generate();
         this.blackPlayerId = blackPlayerId;
         this.whitePlayerId = whitePlayerId;
         this.boardSize = boardSize;

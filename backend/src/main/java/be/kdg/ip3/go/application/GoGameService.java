@@ -9,14 +9,13 @@ import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.GameStartedEvent;
 import be.kdg.ip3.go.messaging.events.MoveMadeEvent;
 import be.kdg.ip3.go.messaging.events.PassMadeEvent;
+import be.kdg.ip3.go.service.GameRegistrationService;
 import be.kdg.ip3.go.shared.ProfileId;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
-import java.util.Arrays;
 
 @Service
 @Transactional
@@ -28,37 +27,47 @@ public class GoGameService {
     private final GameCacheService cacheService;
     private final GameEventPublisher eventPublisher;
     private final GameEndService gameEndService;
+    private final GameRegistrationService registrationService;
     private final ChineseScoring chineseScoring;
 
     public GoGameService(GoGameRepository gameRepository,
                          GameCacheService cacheService,
                          GameEventPublisher eventPublisher,
-                         GameEndService gameEndService) {
+                         GameEndService gameEndService,
+                         GameRegistrationService registrationService) {
         this.gameRepository = gameRepository;
         this.cacheService = cacheService;
         this.eventPublisher = eventPublisher;
         this.gameEndService = gameEndService;
+        this.registrationService = registrationService;
         this.chineseScoring = new ChineseScoring();
     }
 
-    public GoGame createGame(ProfileId blackPlayerId, ProfileId whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
-        log.info("Creating Go game black={}, white={}, size={}, komi={}, timeControl={}min",
-                blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
+    public GoGame createGame(GameId gameId, ProfileId blackPlayerId, ProfileId whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
+        log.info("Creating Go game id={}, black={}, white={}, size={}, komi={}, timeControl={}min",
+                gameId, blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
 
-        GoGame game = new GoGame(blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
+        GoGame game = new GoGame(gameId, blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
 
         try {
             gameRepository.save(game);
             cacheService.cacheGame(game);
 
+            GameId platformGameId = registrationService.getPlatformGameId();
+            if (platformGameId == null) {
+                log.warn("Platform game ID not available yet. Game may not be properly tracked by platform.");
+                platformGameId = GameId.of("go");
+            }
+
             GameStartedEvent event = new GameStartedEvent(
                     game.getGameId().id(),
-                    Arrays.asList(blackPlayerId.id(), whitePlayerId.id()),
-                    boardSize
+                    platformGameId.id(),
+                    blackPlayerId.id(),
+                    whitePlayerId.id()
             );
             eventPublisher.publishGameStarted(event);
 
-            log.info("Go game created successfully with predefined ID: {}", game.getGameId().id());
+            log.info("Go game created successfully with ID: {} (Platform GameID: {})", game.getGameId().id(), platformGameId);
             return game;
 
         } catch (DataIntegrityViolationException e) {

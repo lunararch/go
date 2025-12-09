@@ -1,15 +1,12 @@
-import { useState } from 'react';
-import type {
-  GameSettings,
-  ScoringSystem,
-} from '../types/gameSettings';
+import {useState} from 'react';
+import type {GameSettings, ScoringSystem,} from '../types';
 import {
-  DEFAULT_GAME_SETTINGS,
-  BOARD_SIZE_OPTIONS,
-  KOMI_PRESETS,
-  TIME_CONTROL_OPTIONS,
-  HANDICAP_OPTIONS,
-} from '../types/gameSettings';
+    BOARD_SIZE_OPTIONS,
+    DEFAULT_GAME_SETTINGS,
+    HANDICAP_OPTIONS,
+    KOMI_PRESETS,
+    TIME_CONTROL_OPTIONS,
+} from '../types';
 import './GameSettingsScreen.css';
 
 interface GameSettingsScreenProps {
@@ -94,7 +91,6 @@ export default function GameSettingsScreen({
         <h2>⚙️ Game Settings</h2>
         <p className="settings-subtitle">Configure the game before starting</p>
 
-        {/* Board Size */}
         <div className="setting-group">
           <label className="setting-label">Board Size</label>
           <div className="button-group">
@@ -175,7 +171,6 @@ export default function GameSettingsScreen({
           </div>
         </div>
 
-        {/* Handicap */}
         <div className="setting-group">
           <label className="setting-label">Handicap Stones</label>
           <div className="button-group handicap">

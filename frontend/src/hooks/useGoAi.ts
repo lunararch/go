@@ -143,7 +143,8 @@ export function useGoAi({
 
         if (!isAiControlled(currentColor)) return;
 
-        const moveKey = `${gameState.blackCaptures}-${gameState.whiteCaptures}-${currentColor}`;
+        const stoneCount = gameState.board.flat().filter(cell => cell !== 'EMPTY').length;
+        const moveKey = `${stoneCount}-${currentColor}`;
 
         if (lastProcessedTurnRef.current === moveKey) {
             console.log(`🤖 Skipping duplicate move for ${moveKey}`);

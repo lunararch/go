@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_GO_SERVICE || "/api/game";
+const BASE_URL = import.meta.env.VITE_GO_SERVICE || "/api/go_game";
 
 export type StoneColor = "BLACK" | "WHITE" | "EMPTY";
 export type GameStatus = "IN_PROGRESS" | "WAITING" | "SCORING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED";
@@ -45,9 +45,16 @@ export interface CreateGameRequest {
 }
 
 function getHeaders() {
-    return {
+    const token = localStorage.getItem('keycloak_token') || sessionStorage.getItem('keycloak_token');
+    const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
+
+    if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    return headers;
 }
 
 export async function createGame(request: CreateGameRequest): Promise<GoGameDto> {

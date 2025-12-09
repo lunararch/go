@@ -26,11 +26,12 @@ export function useGoGame(gameId: string) {
   const { data: gameDetails, refetch: refetchDetails } = useQuery({
       queryKey: ["go-game-details", gameId],
       queryFn: () => getGameDetails(gameId),
-      enabled: !!gameId,
+      enabled: !!gameId && attemptedCreate,
     staleTime: 30000,
-    retry: 1,
+      retry: 3,
+      retryDelay: 1000,
     refetchInterval: (query) => {
-      return !query.state.data ? 2000 : false;
+        return !query.state.data && attemptedCreate ? 2000 : false;
     },
   });
 
@@ -42,15 +43,16 @@ export function useGoGame(gameId: string) {
   } = useQuery({
       queryKey: ["go-game-state", gameId],
       queryFn: () => getGameState(gameId),
-      enabled: !!gameId,
+      enabled: !!gameId && attemptedCreate,
     refetchInterval: (query) => {
       const data = query.state.data;
 
-      if (!data) return 2000;
+        if (!data && attemptedCreate) return 2000;
       return data?.status === "IN_PROGRESS" || data?.status === "SCORING" ? 1000 : false;
     },
     refetchOnWindowFocus: true,
-    retry: 1,
+      retry: 3,
+      retryDelay: 1000,
   });
 
   const createGameMutation = useMutation({
@@ -186,6 +188,7 @@ export function useGoGame(gameId: string) {
     isLoading: isLoading || createGameMutation.isPending,
     isError: isError && attemptedCreate,
     gameExists: !isError && !isLoading && !!gameState,
+      attemptedCreate,
     isGameOver,
     isInScoringPhase,
     isMyTurn,

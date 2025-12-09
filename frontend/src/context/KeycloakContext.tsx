@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {createContext, type ReactNode, useContext, useEffect, useState} from 'react';
 import Keycloak from 'keycloak-js';
 
 interface KeycloakContextType {
@@ -47,6 +47,8 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     setAuthenticated(true);
                     setLoading(false);
 
+                    sessionStorage.setItem('keycloak_token', urlToken);
+
                     const roles = decodeTokenRoles(urlToken);
                     setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
 
@@ -70,13 +72,17 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
                     checkLoginIframe: false,
                     pkceMethod: 'S256',
-                    redirectUri: redirectUri, // Explicit redirect URI prevents redirect loops
+                    redirectUri: redirectUri,
                 });
 
                 setKeycloak(kc);
                 setAuthenticated(auth);
                 setToken(kc.token || null);
                 setLoading(false);
+
+                if (kc.token) {
+                    sessionStorage.setItem('keycloak_token', kc.token);
+                }
 
                 if (auth && kc.token) {
                     const roles = decodeTokenRoles(kc.token);
@@ -89,6 +95,9 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                             .then((refreshed) => {
                                 if (refreshed) {
                                     setToken(kc.token || null);
+                                    if (kc.token) {
+                                        sessionStorage.setItem('keycloak_token', kc.token);
+                                    }
                                 }
                             })
                             .catch(() => {
@@ -110,6 +119,8 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
     };
 
     const logout = () => {
+        sessionStorage.removeItem('keycloak_token');
+        localStorage.removeItem('keycloak_token');
         keycloak?.logout();
     };
 

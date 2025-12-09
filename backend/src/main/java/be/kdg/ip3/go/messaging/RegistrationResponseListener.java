@@ -1,5 +1,6 @@
 package be.kdg.ip3.go.messaging;
 
+import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.messaging.events.GameRegistrationConfirmedEvent;
 import be.kdg.ip3.go.service.GameRegistrationService;
 import org.slf4j.Logger;
@@ -20,12 +21,13 @@ public class RegistrationResponseListener {
     @RabbitListener(queues = "go.registration.response")
     public void handleRegistrationConfirmation(GameRegistrationConfirmedEvent event) {
         log.info("Received registration confirmation: registrationId={}, status={}, gameId={}, message={}",
-                event.registrationId(), event.status(), event.gameId(), event.message());
+                event.getRegistrationId(), event.getStatus(), event.getGameId(), event.getMessage());
 
-        if ("SUCCESS".equals(event.status())) {
-            registrationService.confirmRegistration(event.registrationId(), event.gameId());
+        if ("SUCCESS".equals(event.getStatus())) {
+            GameId gameId = event.getGameId() != null ? GameId.of(event.getGameId()) : null;
+            registrationService.confirmRegistration(event.getRegistrationId(), gameId);
         } else {
-            log.error("Registration failed: {}", event.message());
+            log.error("Registration failed: {}", event.getMessage());
             registrationService.markAsUnregistered();
         }
     }

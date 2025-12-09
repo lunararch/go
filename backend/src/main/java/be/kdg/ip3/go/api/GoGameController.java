@@ -31,9 +31,15 @@ public class GoGameController {
     public ResponseEntity<GoGameDto> createGame(
             @Valid @RequestBody CreateGameRequest request) {
 
-        log.info("Creating new Go game between players {} and {}",
-                request.blackPlayerId(), request.whitePlayerId());
+        log.info("Creating new Go game between players {} and {} with gameId {}",
+                request.blackPlayerId(), request.whitePlayerId(), request.gameId());
+
+        GameId gameId = request.gameId() != null && !request.gameId().isBlank()
+                ? GameId.of(request.gameId())
+                : null;
+        
         GoGame game = goGameService.createGame(
+                gameId,
                 ProfileId.of(request.blackPlayerId()),
                 ProfileId.of(request.whitePlayerId()),
                 request.boardSize(),
