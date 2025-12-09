@@ -25,7 +25,7 @@ compile-frontend:
   image: node:20
   script:
     - cd frontend
-    - npm install
+    - npm ci
     - npm run build
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -55,7 +55,16 @@ packaging-frontend:
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - docker build -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA -t $FRONTEND_IMAGE:latest ./frontend
+    - |
+      docker build \
+        --build-arg VITE_AUTH_URL=https://ip14.be/auth \
+        --build-arg VITE_AUTH_REALM=boardgame-realm \
+        --build-arg VITE_AUTH_CLIENT=boardgame-frontend \
+        --build-arg VITE_GO_SERVICE=https://go.ip14.be/api/game \
+        --build-arg VITE_REDIRECT_URI=https://go.ip14.be/ \
+        -t $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA \
+        -t $FRONTEND_IMAGE:latest \
+        ./frontend
     - docker push $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
     - docker push $FRONTEND_IMAGE:latest
   rules:

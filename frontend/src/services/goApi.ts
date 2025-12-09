@@ -1,4 +1,4 @@
-const BASE_URL = "/api/game";
+const BASE_URL = import.meta.env.VITE_GO_SERVICE || "/api/game";
 
 export type StoneColor = "BLACK" | "WHITE" | "EMPTY";
 export type GameStatus = "IN_PROGRESS" | "WAITING" | "SCORING" | "BLACK_WON" | "WHITE_WON" | "DRAW" | "RESIGNED" | "FINISHED" | "ABANDONED";

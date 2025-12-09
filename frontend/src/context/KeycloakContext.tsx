@@ -1,4 +1,4 @@
-import {createContext, type ReactNode, useContext, useEffect, useState} from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import Keycloak from 'keycloak-js';
 
 interface KeycloakContextType {
@@ -12,12 +12,6 @@ interface KeycloakContextType {
 }
 
 const KeycloakContext = createContext<KeycloakContextType | undefined>(undefined);
-
-const keycloakConfig = {
-  url: '/auth',
-  realm: 'boardgame-realm',
-  clientId: 'boardgame-frontend',
-};
 
 const decodeTokenRoles = (token: string | null): string[] => {
   if (!token) return [];
@@ -41,37 +35,42 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const initKeycloak = async () => {
             try {
-                // For embedded mode, listen for postMessage from parent
+                const authUrl = import.meta.env.VITE_AUTH_URL || '/auth';
+                const redirectUri = import.meta.env.VITE_REDIRECT_URI || window.location.origin;
+                
                 const urlParams = new URLSearchParams(window.location.search);
-                const isEmbedded = urlParams.get('embedded') === 'true';
+                const urlToken = urlParams.get('token');
 
-                if (isEmbedded && window.parent !== window) {
-                    // Wait for token from parent via postMessage
-                    window.addEventListener('message', (event) => {
-                        if (event.data.type === 'AUTH_TOKEN' && event.data.token) {
-                            console.log('Received token via postMessage (embedded mode)');
-                            setToken(event.data.token);
-                            setAuthenticated(true);
-
-                            const roles = decodeTokenRoles(event.data.token);
-                            setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
-                        }
-                    });
-
-                    // Signal parent that game is ready to receive token
-                    window.parent.postMessage({type: 'GAME_READY'}, '*');
+                if (urlToken) {
+                    console.log('Using token from URL parameter');
+                    setToken(urlToken);
+                    setAuthenticated(true);
                     setLoading(false);
+
+                    const roles = decodeTokenRoles(urlToken);
+                    setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+
+                    urlParams.delete('token');
+                    const remainingParams = urlParams.toString();
+                    const newUrl = remainingParams
+                        ? `${window.location.pathname}?${remainingParams}`
+                        : window.location.pathname;
+                    window.history.replaceState({}, document.title, newUrl);
                     return;
                 }
 
-                // Standalone mode - try Keycloak SSO
-                const kc = new Keycloak(keycloakConfig);
+                const kc = new Keycloak({
+                    url: authUrl,
+                    realm: import.meta.env.VITE_AUTH_REALM || 'boardgame-realm',
+                    clientId: import.meta.env.VITE_AUTH_CLIENT || 'boardgame-frontend',
+                });
 
                 const auth = await kc.init({
                     onLoad: 'check-sso',
                     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
                     checkLoginIframe: false,
                     pkceMethod: 'S256',
+                    redirectUri: redirectUri, // Explicit redirect URI prevents redirect loops
                 });
 
                 setKeycloak(kc);
