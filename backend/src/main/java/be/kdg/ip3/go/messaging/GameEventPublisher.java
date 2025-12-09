@@ -1,9 +1,6 @@
 package be.kdg.ip3.go.messaging;
 
-import be.kdg.ip3.go.messaging.events.GameEndedEvent;
-import be.kdg.ip3.go.messaging.events.GameStartedEvent;
-import be.kdg.ip3.go.messaging.events.MoveMadeEvent;
-import be.kdg.ip3.go.messaging.events.PassMadeEvent;
+import be.kdg.ip3.go.messaging.events.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -54,6 +51,15 @@ public class GameEventPublisher {
                 RabbitMQConfig.GAME_EVENTS_EXCHANGE,
                 RabbitMQConfig.ROUTING_KEY_GAME_ENDED,
                 event
+        );
+    }
+
+    public void publishGameRegistered(GameRegisteredMessage message) {
+        log.info("Publishing GameRegisteredMessage with registration ID: {}", message.registrationId());
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.GAME_EVENTS_EXCHANGE,
+                RabbitMQConfig.ROUTING_KEY_GAME_REGISTERED,
+                message
         );
     }
 }

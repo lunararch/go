@@ -6,6 +6,7 @@ import be.kdg.ip3.go.domain.StoneColor;
 import be.kdg.ip3.go.domain.scoring.ScoringResult;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.GameEndedEvent;
+import be.kdg.ip3.go.shared.ProfileId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -38,18 +39,18 @@ public class GameEndService {
                 game.getGameId().id(), event.winnerId(), event.result());
     }
 
-    public void handleResignation(GoGame game, String resigningPlayerId) {
+    public void handleResignation(GoGame game, ProfileId resigningPlayerId) {
         log.info("Processing resignation for game {}: resigning player={}", 
                 game.getGameId().id(), resigningPlayerId);
-        
-        String winnerId = game.getBlackPlayerId().equals(resigningPlayerId) 
+
+        ProfileId winnerId = game.getBlackPlayerId().equals(resigningPlayerId)
                 ? game.getWhitePlayerId() 
                 : game.getBlackPlayerId();
         
         GameEndedEvent event = GameEndedEvent.resignation(
                 game.getGameId().id(),
-                winnerId,
-                resigningPlayerId
+                winnerId.id(),
+                resigningPlayerId.id()
         );
         
         gameEventPublisher.publishGameEnded(event);
@@ -64,27 +65,27 @@ public class GameEndService {
         
         if (status == GameStatus.RESIGNED) {
             String loserId = game.getCurrentPlayer() == StoneColor.BLACK
-                    ? game.getBlackPlayerId() 
-                    : game.getWhitePlayerId();
-            String winnerId = game.getCurrentPlayer() == StoneColor.BLACK 
-                    ? game.getWhitePlayerId() 
-                    : game.getBlackPlayerId();
+                    ? game.getBlackPlayerId().id()
+                    : game.getWhitePlayerId().id();
+            String winnerId = game.getCurrentPlayer() == StoneColor.BLACK
+                    ? game.getWhitePlayerId().id()
+                    : game.getBlackPlayerId().id();
             return GameEndedEvent.resignation(gameId, winnerId, loserId);
         }
         
         if (status == GameStatus.DRAW) {
             return GameEndedEvent.draw(
                     gameId,
-                    game.getBlackPlayerId(),
-                    game.getWhitePlayerId(),
+                    game.getBlackPlayerId().id(),
+                    game.getWhitePlayerId().id(),
                     scoringResult.blackScore(),
                     scoringResult.whiteScore()
             );
         }
         
         boolean blackWon = status == GameStatus.BLACK_WON;
-        String winnerId = blackWon ? game.getBlackPlayerId() : game.getWhitePlayerId();
-        String loserId = blackWon ? game.getWhitePlayerId() : game.getBlackPlayerId();
+        String winnerId = blackWon ? game.getBlackPlayerId().id() : game.getWhitePlayerId().id();
+        String loserId = blackWon ? game.getWhitePlayerId().id() : game.getBlackPlayerId().id();
         double winnerScore = blackWon ? scoringResult.blackScore() : scoringResult.whiteScore();
         double loserScore = blackWon ? scoringResult.whiteScore() : scoringResult.blackScore();
         

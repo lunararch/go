@@ -1,4 +1,4 @@
-import {useState, useCallback, useEffect} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import {useKeycloak} from "../context/KeycloakContext";
 import {useGoGame} from "../hooks/useGoGame";
@@ -59,7 +59,7 @@ export default function GoGame() {
         isToggleDeadStonePending,
         isConfirmDeadStonesPending,
         isResignPending,
-    } = useGoGame(gameId!, token);
+    } = useGoGame(gameId!);
 
     const gameState = {
         gameId: gameId!,
@@ -90,12 +90,10 @@ export default function GoGame() {
         currentUserId: myId,
         blackPlayerId: gameDetails?.blackPlayerId,
         whitePlayerId: gameDetails?.whitePlayerId,
-        token,
     });
 
     const { score, isScoreLoading } = useGoScore(
         gameId!,
-        token,
         isInScoringPhase || isGameOver
     );
 

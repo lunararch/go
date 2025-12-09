@@ -44,19 +44,13 @@ export interface CreateGameRequest {
   timeControlMinutes?: number;
 }
 
-function getHeaders(token?: string | null) {
-  const headers: HeadersInit = {
+function getHeaders() {
+    return {
     "Content-Type": "application/json",
   };
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  } else {
-    console.warn('⚠️ API request WITHOUT token!');
-  }
-  return headers;
 }
 
-export async function createGame(request: CreateGameRequest, token?: string | null): Promise<GoGameDto> {
+export async function createGame(request: CreateGameRequest): Promise<GoGameDto> {
   const payload = {
     ...request,
     boardSize: request.boardSize ?? 19,
@@ -68,7 +62,7 @@ export async function createGame(request: CreateGameRequest, token?: string | nu
   
   const res = await fetch(`${BASE_URL}`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -79,17 +73,17 @@ export async function createGame(request: CreateGameRequest, token?: string | nu
   return res.json();
 }
 
-export async function getGameState(gameId: string, token?: string | null): Promise<GameStateResponse> {
+export async function getGameState(gameId: string): Promise<GameStateResponse> {
   const res = await fetch(`${BASE_URL}/games/${gameId}/state`, {
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) throw new Error("Failed to get game state");
   return res.json();
 }
 
-export async function getGameDetails(gameId: string, token?: string | null): Promise<GoGameDto> {
+export async function getGameDetails(gameId: string): Promise<GoGameDto> {
   const res = await fetch(`${BASE_URL}/games/${gameId}`, {
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) throw new Error("Failed to get game details");
   return res.json();
@@ -98,13 +92,12 @@ export async function getGameDetails(gameId: string, token?: string | null): Pro
 export async function makeMove(
   gameId: string,
   row: number,
-  col: number,
-  token?: string | null
+  col: number
 ): Promise<GameStateResponse> {
   console.log(`API makeMove: gameId=${gameId}, row=${row}, col=${col}`);
   const res = await fetch(`${BASE_URL}/games/${gameId}/moves`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
     body: JSON.stringify({ row, col }),
   });
   if (!res.ok) {
@@ -115,19 +108,19 @@ export async function makeMove(
   return res.json();
 }
 
-export async function pass(gameId: string, token?: string | null): Promise<GameStateResponse> {
+export async function pass(gameId: string): Promise<GameStateResponse> {
   const res = await fetch(`${BASE_URL}/games/${gameId}/pass`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) throw new Error("Pass failed");
   return res.json();
 }
 
-export async function resumeGame(gameId: string, token?: string | null): Promise<GameStateResponse> {
+export async function resumeGame(gameId: string): Promise<GameStateResponse> {
   const res = await fetch(`${BASE_URL}/games/${gameId}/resume`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) throw new Error("Resume game failed");
   return res.json();
@@ -136,41 +129,40 @@ export async function resumeGame(gameId: string, token?: string | null): Promise
 export async function toggleDeadStone(
   gameId: string,
   row: number,
-  col: number,
-  token?: string | null
+  col: number
 ): Promise<GameStateResponse> {
   const res = await fetch(`${BASE_URL}/games/${gameId}/dead-stones/toggle`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
     body: JSON.stringify({ row, col }),
   });
   if (!res.ok) throw new Error("Toggle dead stone failed");
   return res.json();
 }
 
-export async function confirmDeadStones(gameId: string, token?: string | null): Promise<GameStateResponse> {
+export async function confirmDeadStones(gameId: string): Promise<GameStateResponse> {
   const res = await fetch(`${BASE_URL}/games/${gameId}/dead-stones/confirm`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) throw new Error("Confirm dead stones failed");
   return res.json();
 }
 
-export async function resign(gameId: string, token?: string | null): Promise<GameStateResponse> {
+export async function resign(gameId: string): Promise<GameStateResponse> {
   const res = await fetch(`${BASE_URL}/games/${gameId}/resign`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) throw new Error("Resign failed");
   return res.json();
 }
 
-export async function executeAiMove(gameId: string, token?: string | null): Promise<GameStateResponse> {
+export async function executeAiMove(gameId: string): Promise<GameStateResponse> {
   console.log(`API executeAiMove: gameId=${gameId}`);
   const res = await fetch(`${BASE_URL}/games/${gameId}/ai/execute-move`, {
     method: "POST",
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) {
     const errorText = await res.text();
@@ -198,9 +190,9 @@ export interface ScoreResponse {
   deadStones: Array<{row: number; col: number; originalColor: string}>;
 }
 
-export async function getScore(gameId: string, token?: string | null): Promise<ScoreResponse> {
+export async function getScore(gameId: string): Promise<ScoreResponse> {
   const res = await fetch(`${BASE_URL}/games/${gameId}/score`, {
-    headers: getHeaders(token),
+      headers: getHeaders(),
   });
   if (!res.ok) throw new Error("Failed to get score");
   return res.json();

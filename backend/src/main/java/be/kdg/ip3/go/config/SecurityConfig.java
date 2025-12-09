@@ -38,15 +38,13 @@ public class SecurityConfig {
                         // Game registration endpoint - public (for platform communication)
                         .requestMatchers(HttpMethod.POST, "/api/register").permitAll()
 
-                        // Game state and actions - require player role
-//                        .requestMatchers(HttpMethod.GET, "/api/go_game/**").hasRole("player")
-//                        .requestMatchers(HttpMethod.POST, "/api/go_game/**").hasRole("player")
-//                        .requestMatchers(HttpMethod.PUT, "/api/go_game/**").hasRole("player")
+                        // Game state and actions - public for standalone operation
                         .requestMatchers(HttpMethod.GET, "/api/go_game/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/go_game/**").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/go_game/**").permitAll()
 
-                        // All other requests require authentication
+                        // Platform registration - public
+                        .requestMatchers(HttpMethod.POST, "/api/platform/**").permitAll()                                // All other requests require authentication
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 ->

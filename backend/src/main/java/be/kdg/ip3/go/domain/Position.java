@@ -8,9 +8,6 @@ import java.util.List;
 
 @ValueObject
 public record Position(int row, int col) implements Serializable {
-    
-    public Position {
-    }
 
     public static Position of(int row, int col) {
         return new Position(row, col);

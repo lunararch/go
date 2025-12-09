@@ -1,18 +1,18 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getGameState, makeMove as apiMakeMove, pass as apiPass, resumeGame as apiResumeGame, getGameDetails, createGame, toggleDeadStone as apiToggleDeadStone, confirmDeadStones as apiConfirmDeadStones, resign as apiResign } from "../services/goApi";
-import { useState, useEffect } from "react";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {
+    confirmDeadStones as apiConfirmDeadStones,
+    createGame,
+    getGameDetails,
+    getGameState,
+    makeMove as apiMakeMove,
+    pass as apiPass,
+    resign as apiResign,
+    resumeGame as apiResumeGame,
+    toggleDeadStone as apiToggleDeadStone
+} from "../services/goApi";
+import {useEffect, useState} from "react";
 
-const decodeUserId = (jwt: string | null): string | null => {
-  if (!jwt) return null;
-  try {
-    const payload = JSON.parse(atob(jwt.split('.')[1]));
-    return payload.sub || payload.user_id || null;
-  } catch {
-    return null;
-  }
-};
-
-export function useGoGame(gameId: string, token?: string | null) {
+export function useGoGame(gameId: string) {
   const queryClient = useQueryClient();
   const [attemptedCreate, setAttemptedCreate] = useState(false);
 
@@ -21,12 +21,12 @@ export function useGoGame(gameId: string, token?: string | null) {
   const participantsParam = urlParams.get('participants');
   const participants = participantsParam ? participantsParam.split(',').filter(p => p.trim() !== '') : [];
 
-  const currentUserId = myIdParam || decodeUserId(token || null);
+    const currentUserId = myIdParam;
 
   const { data: gameDetails, refetch: refetchDetails } = useQuery({
-    queryKey: ["go-game-details", gameId, token],
-    queryFn: () => getGameDetails(gameId, token),
-    enabled: !!gameId && !!token,
+      queryKey: ["go-game-details", gameId],
+      queryFn: () => getGameDetails(gameId),
+      enabled: !!gameId,
     staleTime: 30000,
     retry: 1,
     refetchInterval: (query) => {
@@ -40,9 +40,9 @@ export function useGoGame(gameId: string, token?: string | null) {
     isError,
     refetch: refetchState,
   } = useQuery({
-    queryKey: ["go-game-state", gameId, token],
-    queryFn: () => getGameState(gameId, token),
-    enabled: !!gameId && !!token,
+      queryKey: ["go-game-state", gameId],
+      queryFn: () => getGameState(gameId),
+      enabled: !!gameId,
     refetchInterval: (query) => {
       const data = query.state.data;
 
@@ -70,7 +70,7 @@ export function useGoGame(gameId: string, token?: string | null) {
         boardSize: settings?.boardSize,
         komi: settings?.komi,
         timeControlMinutes: settings?.timeControlMinutes,
-      }, token);
+      });
     },
     onSuccess: () => {
       console.log('Go game created successfully');
@@ -92,28 +92,28 @@ export function useGoGame(gameId: string, token?: string | null) {
 
 
   useEffect(() => {
-    if (isError && !attemptedCreate && token) {
+      if (isError && !attemptedCreate) {
       console.log(`Go game ${gameId} not found, waiting for host to create...`);
     }
-  }, [isError, attemptedCreate, gameId, token]);
+  }, [isError, attemptedCreate, gameId]);
 
   const moveMutation = useMutation({
     mutationFn: ({ row, col }: { row: number; col: number }) =>
-      apiMakeMove(gameId, row, col, token),
+        apiMakeMove(gameId, row, col),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
     },
   });
 
   const passMutation = useMutation({
-    mutationFn: () => apiPass(gameId, token),
+      mutationFn: () => apiPass(gameId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
     },
   });
 
   const resumeMutation = useMutation({
-    mutationFn: () => apiResumeGame(gameId, token),
+      mutationFn: () => apiResumeGame(gameId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
     },
@@ -121,21 +121,21 @@ export function useGoGame(gameId: string, token?: string | null) {
 
   const toggleDeadStoneMutation = useMutation({
     mutationFn: ({ row, col }: { row: number; col: number }) =>
-      apiToggleDeadStone(gameId, row, col, token),
+        apiToggleDeadStone(gameId, row, col),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
     },
   });
 
   const confirmDeadStonesMutation = useMutation({
-    mutationFn: () => apiConfirmDeadStones(gameId, token),
+      mutationFn: () => apiConfirmDeadStones(gameId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
     },
   });
 
   const resignMutation = useMutation({
-    mutationFn: () => apiResign(gameId, token),
+      mutationFn: () => apiResign(gameId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["go-game-state", gameId] });
     },

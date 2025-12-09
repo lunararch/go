@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { executeAiMove } from '../services/goApi';
-import type { GameStateResponse, StoneColor } from '../services/goApi';
-import { useQueryClient } from '@tanstack/react-query';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import type {GameStateResponse, StoneColor} from '../services/goApi';
+import {executeAiMove} from '../services/goApi';
+import {useQueryClient} from '@tanstack/react-query';
 
 export interface AiPlayerConfig {
     color: StoneColor;
@@ -14,7 +14,6 @@ interface UseGoAiOptions {
     currentUserId?: string | null;
     blackPlayerId?: string;
     whitePlayerId?: string;
-    token?: string | null;
 }
 
 export function useGoAi({
@@ -23,7 +22,6 @@ export function useGoAi({
     currentUserId,
     blackPlayerId,
     whitePlayerId,
-    token,
 }: UseGoAiOptions) {
     const queryClient = useQueryClient();
     const [aiPlayers, setAiPlayers] = useState<AiPlayerConfig[]>([]);
@@ -167,10 +165,10 @@ export function useGoAi({
 
             try {
                 console.log(`🤖 Executing AI move for ${currentColor}...`);
-                const updatedGameState = await executeAiMove(gameId, token);
+                const updatedGameState = await executeAiMove(gameId);
 
                 console.log(`🤖 AI move executed for ${currentColor}, new current player: ${updatedGameState.currentPlayer}`);
-                queryClient.setQueryData(['go-game-state', gameId, token], updatedGameState);
+                queryClient.setQueryData(['go-game-state', gameId], updatedGameState);
 
             } catch (error) {
                 console.error(`🤖 AI move failed for ${currentColor}:`, error);
@@ -189,7 +187,6 @@ export function useGoAi({
     }, [
         gameState,
         gameId,
-        token,
         isAiControlled,
         isProcessingMove,
         queryClient,
