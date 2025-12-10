@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from "react";
+import {useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import {
     Alert,
@@ -124,9 +124,9 @@ export default function GoGame() {
 
     const shouldShowSettings = showSettings && !gameExists && !attemptedCreate && isHost;
 
-    const handleTimeOut = useCallback((player: 'BLACK' | 'WHITE') => {
+    const handleTimeOut = (player: 'BLACK' | 'WHITE') => {
         console.log(`${player} ran out of time!`);
-    }, []);
+    };
 
     const {
         blackTimeMs,
