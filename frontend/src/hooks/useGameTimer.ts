@@ -26,6 +26,11 @@ export function useGameTimer({
   const [whiteTimeMs, setWhiteTimeMs] = useState(initialTimeMs);
   const lastTickRef = useRef<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const onTimeOutRef = useRef(onTimeOut);
+
+  useEffect(() => {
+    onTimeOutRef.current = onTimeOut;
+  }, [onTimeOut]);
 
   const formatTime = useCallback((ms: number): string => {
     const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -42,11 +47,12 @@ export function useGameTimer({
   }, [initialTimeMs]);
 
   useEffect(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
     if (isGameOver || !isGameStarted || currentPlayer === 'EMPTY') {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
       lastTickRef.current = null;
       return;
     }
@@ -62,7 +68,7 @@ export function useGameTimer({
         setBlackTimeMs((prev) => {
           const newTime = Math.max(0, prev - delta);
           if (newTime === 0 && prev > 0) {
-            onTimeOut?.('BLACK');
+            onTimeOutRef.current?.('BLACK');
           }
           return newTime;
         });
@@ -70,7 +76,7 @@ export function useGameTimer({
         setWhiteTimeMs((prev) => {
           const newTime = Math.max(0, prev - delta);
           if (newTime === 0 && prev > 0) {
-            onTimeOut?.('WHITE');
+            onTimeOutRef.current?.('WHITE');
           }
           return newTime;
         });
@@ -83,7 +89,7 @@ export function useGameTimer({
         intervalRef.current = null;
       }
     };
-  }, [currentPlayer, isGameOver, isGameStarted, onTimeOut]);
+  }, [currentPlayer, isGameOver, isGameStarted]);
 
   return {
     blackTimeMs,

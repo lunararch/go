@@ -113,14 +113,14 @@ export default function GoGame() {
         isInScoringPhase || isGameOver
     );
 
-    const [showSettings, setShowSettings] = useState(true);
-    const [gameSettings, setGameSettings] = useState<GameSettings>(DEFAULT_GAME_SETTINGS);
-    const [settingsSynced, setSettingsSynced] = useState(false);
-
     const urlParams = new URLSearchParams(window.location.search);
     const participantsParam = urlParams.get('participants');
     const participants = participantsParam ? participantsParam.split(',').filter(p => p.trim() !== '') : [];
     const isHost = participants.length === 0 || participants[0] === myId || myId === participants[0];
+
+    const [showSettings, setShowSettings] = useState(isHost);
+    const [gameSettings, setGameSettings] = useState<GameSettings>(DEFAULT_GAME_SETTINGS);
+    const [settingsSynced, setSettingsSynced] = useState(false);
 
     const shouldShowSettings = showSettings && !gameExists && !attemptedCreate && isHost;
 

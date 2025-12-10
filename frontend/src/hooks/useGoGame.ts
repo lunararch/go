@@ -21,17 +21,18 @@ export function useGoGame(gameId: string) {
   const participantsParam = urlParams.get('participants');
   const participants = participantsParam ? participantsParam.split(',').filter(p => p.trim() !== '') : [];
 
-    const currentUserId = myIdParam;
+  const currentUserId = myIdParam;
+  const isHost = participants.length === 0 || participants[0] === currentUserId || currentUserId === participants[0];
 
   const { data: gameDetails, refetch: refetchDetails } = useQuery({
       queryKey: ["go-game-details", gameId],
       queryFn: () => getGameDetails(gameId),
-      enabled: !!gameId && attemptedCreate,
+      enabled: !!gameId && (attemptedCreate || !isHost),
     staleTime: 30000,
       retry: 3,
       retryDelay: 1000,
     refetchInterval: (query) => {
-        return !query.state.data && attemptedCreate ? 2000 : false;
+        return !query.state.data && (attemptedCreate || !isHost) ? 2000 : false;
     },
   });
 
@@ -43,17 +44,24 @@ export function useGoGame(gameId: string) {
   } = useQuery({
       queryKey: ["go-game-state", gameId],
       queryFn: () => getGameState(gameId),
-      enabled: !!gameId && attemptedCreate,
+      enabled: !!gameId && (attemptedCreate || !isHost),
     refetchInterval: (query) => {
       const data = query.state.data;
 
-        if (!data && attemptedCreate) return 2000;
-      return data?.status === "IN_PROGRESS" || data?.status === "SCORING" ? 1000 : false;
+        if (!data && (attemptedCreate || !isHost)) return 3000;
+      return data?.status === "IN_PROGRESS" || data?.status === "SCORING" ? 3000 : false;
     },
     refetchOnWindowFocus: true,
       retry: 3,
       retryDelay: 1000,
   });
+
+  useEffect(() => {
+    if (!isHost && gameState && !attemptedCreate) {
+      console.log('Non-host detected existing game, enabling queries');
+      setAttemptedCreate(true);
+    }
+  }, [isHost, gameState, attemptedCreate]);
 
   const createGameMutation = useMutation({
     mutationFn: async (settings?: { boardSize?: number; komi?: number; timeControlMinutes?: number }) => {
