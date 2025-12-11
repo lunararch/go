@@ -1,0 +1,72 @@
+[
+  {
+    "code": "FIRST_STONE",
+    "name": "First Stone",
+    "description": "Place your first stone on the board"
+  },
+  {
+    "code": "TERRITORY_BUILDER",
+    "name": "Territory Builder",
+    "description": "Capture your first territory"
+  },
+  {
+    "code": "STONE_CAPTURER",
+    "name": "Stone Capturer",
+    "description": "Capture an opponent's stone for the first time"
+  },
+  {
+    "code": "FIVE_CAPTURES",
+    "name": "Five Captures",
+    "description": "Capture 5 or more opponent stones in a single game"
+  },
+  {
+    "code": "TEN_CAPTURES",
+    "name": "Ten Captures",
+    "description": "Capture 10 or more opponent stones in a single game"
+  },
+  {
+    "code": "PATIENT_PLAYER",
+    "name": "Patient Player",
+    "description": "Pass your turn"
+  },
+  {
+    "code": "CORNER_CONTROL",
+    "name": "Corner Control",
+    "description": "Place stones in all four corners"
+  },
+  {
+    "code": "EDGE_MASTER",
+    "name": "Edge Master",
+    "description": "Place 10 stones on the edges of the board"
+  },
+  {
+    "code": "FIFTY_MOVES",
+    "name": "Fifty Moves",
+    "description": "Make 50 moves in a single game"
+  },
+  {
+    "code": "HUNDRED_MOVES",
+    "name": "Hundred Moves",
+    "description": "Make 100 moves in a single game"
+  },
+  {
+    "code": "VICTORY",
+    "name": "Victory",
+    "description": "Win a Go game"
+  },
+  {
+    "code": "DOMINANT_VICTORY",
+    "name": "Dominant Victory",
+    "description": "Win by 20 or more points"
+  },
+  {
+    "code": "SURVIVOR",
+    "name": "Survivor",
+    "description": "Complete a Go game"
+  },
+  {
+    "code": "STRATEGIC_MIND",
+    "name": "Strategic Mind",
+    "description": "Complete a game with at least 30 moves"
+  }
+]

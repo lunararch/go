@@ -39,7 +39,9 @@ public class PlatformController {
             List<AchievementDto> achievements = getGoAchievements();
 
             GameRegisteredMessage message = GameRegisteredMessage.create(
-                    registrationId,
+                    "Go",
+                    "Classic strategy board game of territorial control",
+                    "1.0.0",
                     request.frontendUrl(),
                     pictureUrl,
                     achievements
@@ -60,14 +62,14 @@ public class PlatformController {
 
     private List<AchievementDto> getGoAchievements() {
         return List.of(
-                new AchievementDto("FIRST_CAPTURE", "Capture your first stone"),
-                new AchievementDto("TERRITORY_BUILDER", "Control at least 30 points of territory"),
-                new AchievementDto("QUICK_THINKER", "Make a move in under 10 seconds"),
-                new AchievementDto("RESIGNED", "Resign from a game"),
-                new AchievementDto("VICTORY", "Win a game"),
-                new AchievementDto("LARGE_CAPTURE", "Capture 5 or more stones in one move"),
-                new AchievementDto("PASS_MASTER", "Successfully pass and enter scoring phase"),
-                new AchievementDto("CORNER_CONTROL", "Secure all four corners")
+                new AchievementDto("FIRST_CAPTURE", "First Capture", "Capture your first stone"),
+                new AchievementDto("TERRITORY_BUILDER", "Territory Builder", "Control at least 30 points of territory"),
+                new AchievementDto("QUICK_THINKER", "Quick Thinker", "Make a move in under 10 seconds"),
+                new AchievementDto("RESIGNED", "Resigned", "Resign from a game"),
+                new AchievementDto("VICTORY", "Victory", "Win a game"),
+                new AchievementDto("LARGE_CAPTURE", "Large Capture", "Capture 5 or more stones in one move"),
+                new AchievementDto("PASS_MASTER", "Pass Master", "Successfully pass and enter scoring phase"),
+                new AchievementDto("CORNER_CONTROL", "Corner Control", "Secure all four corners")
         );
     }
 }

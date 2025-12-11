@@ -1,6 +1,7 @@
 package be.kdg.ip3.go.service;
 
 import be.kdg.ip3.go.api.dto.AchievementDto;
+import be.kdg.ip3.go.application.AchievementLoader;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.GameRegisteredMessage;
@@ -22,18 +23,32 @@ public class GameRegistrationService {
     private static final Logger log = LoggerFactory.getLogger(GameRegistrationService.class);
 
     private final GameEventPublisher eventPublisher;
+    private final AchievementLoader achievementLoader;
     private final AtomicBoolean isRegistered = new AtomicBoolean(false);
     private String registrationId;
     private GameId platformGameId;
 
-    @Value("${game.frontend.url:http://localhost:5174}")
-    private String frontendUrl;
+    @Value("${game.name:Go}")
+    private String gameName;
+
+    @Value("${game.description:Classic strategy board game}")
+    private String gameDescription;
+
+    @Value("${game.version:1.0.0}")
+    private String gameVersion;
+
+    @Value("${game.frontend.url:http://go.localhost}")
+    private String gameFrontendUrl;
+
+    @Value("${game.icon.url:}")
+    private String gameIconUrl;
 
     @Value("${game.registration.enabled:true}")
     private boolean registrationEnabled;
 
-    public GameRegistrationService(GameEventPublisher eventPublisher) {
+    public GameRegistrationService(GameEventPublisher eventPublisher, AchievementLoader achievementLoader) {
         this.eventPublisher = eventPublisher;
+        this.achievementLoader = achievementLoader;
     }
 
     @PostConstruct
@@ -66,15 +81,16 @@ public class GameRegistrationService {
                 registrationId = UUID.randomUUID().toString();
             }
 
-            log.info("Attempting to register Go game with platform. Frontend URL: {}", frontendUrl);
+            log.info("Attempting to register Go game with platform. Frontend URL: {}", gameFrontendUrl);
 
-            String pictureUrl = "https://upload.wikimedia.org/wikipedia/commons/2/2a/FloorGoban.JPG";
-            List<AchievementDto> achievements = getGoAchievements();
+            List<AchievementDto> achievements = achievementLoader.getAchievements();
 
             GameRegisteredMessage message = GameRegisteredMessage.create(
-                    registrationId,
-                    frontendUrl,
-                    pictureUrl,
+                    gameName,
+                    gameDescription,
+                    gameVersion,
+                    gameFrontendUrl,
+                    gameIconUrl,
                     achievements
             );
 
@@ -83,7 +99,7 @@ public class GameRegistrationService {
             log.info("📤 Published game registration message. Waiting for confirmation... Registration ID: {}", registrationId);
 
         } catch (Exception e) {
-            log.error("❌ Failed to publish registration message. Will retry in 2 minutes.", e);
+            log.error("❌ Failed to publish registration message. Will retry in 30 seconds.", e);
         }
     }
 
@@ -100,20 +116,6 @@ public class GameRegistrationService {
     public void markAsUnregistered() {
         isRegistered.set(false);
         platformGameId = null;
-        log.warn("⚠️ Game marked as unregistered. Will resume registration attempts every 2 minutes.");
-    }
-
-    //TODO deze moeten nog weg gehaald worden
-    private List<AchievementDto> getGoAchievements() {
-        return List.of(
-                new AchievementDto("FIRST_CAPTURE", "Capture your first stone"),
-                new AchievementDto("TERRITORY_BUILDER", "Control at least 30 points of territory"),
-                new AchievementDto("QUICK_THINKER", "Make a move in under 10 seconds"),
-                new AchievementDto("RESIGNED", "Resign from a game"),
-                new AchievementDto("VICTORY", "Win a game"),
-                new AchievementDto("LARGE_CAPTURE", "Capture 5 or more stones in one move"),
-                new AchievementDto("PASS_MASTER", "Successfully pass and enter scoring phase"),
-                new AchievementDto("CORNER_CONTROL", "Secure all four corners")
-        );
+        log.warn("⚠️ Game marked as unregistered. Will resume registration attempts every 30 seconds.");
     }
 }

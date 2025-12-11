@@ -63,4 +63,15 @@ public class GameEventPublisher {
                 message
         );
     }
+
+    public void publishAchievementAcquired(AchievementAcquiredEvent event) {
+        log.info("🏆 Publishing AchievementAcquiredEvent: player={}, achievement={}, game={}",
+                event.getPlayerId(), event.getAchievementId(), event.getGameId());
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.GAME_EVENTS_EXCHANGE,
+                RabbitMQConfig.ROUTING_KEY_ACHIEVEMENT_ACQUIRED,
+                event
+        );
+        log.debug("AchievementAcquiredEvent published successfully");
+    }
 }

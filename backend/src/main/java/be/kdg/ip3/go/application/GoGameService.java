@@ -28,18 +28,21 @@ public class GoGameService {
     private final GameEventPublisher eventPublisher;
     private final GameEndService gameEndService;
     private final GameRegistrationService registrationService;
+    private final GoAchievementService achievementService;
     private final ChineseScoring chineseScoring;
 
     public GoGameService(GoGameRepository gameRepository,
                          GameCacheService cacheService,
                          GameEventPublisher eventPublisher,
                          GameEndService gameEndService,
-                         GameRegistrationService registrationService) {
+                         GameRegistrationService registrationService,
+                         GoAchievementService achievementService) {
         this.gameRepository = gameRepository;
         this.cacheService = cacheService;
         this.eventPublisher = eventPublisher;
         this.gameEndService = gameEndService;
         this.registrationService = registrationService;
+        this.achievementService = achievementService;
         this.chineseScoring = new ChineseScoring();
     }
 
@@ -101,6 +104,9 @@ public class GoGameService {
         gameRepository.save(game);
         cacheService.cacheGame(game);
 
+        // Check for achievements after move
+        achievementService.checkAfterStonePlacement(game, currentPlayerId, position.row(), position.col(), capturedStones);
+
         MoveMadeEvent event = new MoveMadeEvent(
                 gameId.id(),
                 currentPlayerId.id(),
@@ -130,6 +136,9 @@ public class GoGameService {
 
         gameRepository.save(game);
         cacheService.cacheGame(game);
+
+        // Check for achievements after pass
+        achievementService.checkAfterPass(game, currentPlayerId);
 
         boolean enteredScoringPhase = game.getStatus().isInScoringPhase();
         

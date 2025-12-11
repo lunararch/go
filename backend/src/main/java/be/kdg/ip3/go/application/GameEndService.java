@@ -17,9 +17,11 @@ public class GameEndService {
     private static final Logger log = LoggerFactory.getLogger(GameEndService.class);
 
     private final GameEventPublisher gameEventPublisher;
+    private final GoAchievementService achievementService;
 
-    public GameEndService(GameEventPublisher gameEventPublisher) {
+    public GameEndService(GameEventPublisher gameEventPublisher, GoAchievementService achievementService) {
         this.gameEventPublisher = gameEventPublisher;
+        this.achievementService = achievementService;
     }
 
     public void handleGameFinished(GoGame game, ScoringResult scoringResult) {
@@ -31,6 +33,21 @@ public class GameEndService {
         }
 
         log.info("Processing game end for game {}: status={}", game.getGameId().id(), status);
+
+        // Check achievements before publishing
+        if (scoringResult != null) {
+            ProfileId winnerId = scoringResult.blackScore() > scoringResult.whiteScore() 
+                    ? game.getBlackPlayerId() 
+                    : game.getWhitePlayerId();
+            int winnerScore = (int) (scoringResult.blackScore() > scoringResult.whiteScore() 
+                    ? scoringResult.blackScore() 
+                    : scoringResult.whiteScore());
+            int loserScore = (int) (scoringResult.blackScore() > scoringResult.whiteScore() 
+                    ? scoringResult.whiteScore() 
+                    : scoringResult.blackScore());
+            
+            achievementService.checkAtGameEnd(game, winnerId, winnerScore, loserScore);
+        }
 
         GameEndedMessage event = createGameEndedMessage(game, scoringResult);
         gameEventPublisher.publishGameEnded(event);

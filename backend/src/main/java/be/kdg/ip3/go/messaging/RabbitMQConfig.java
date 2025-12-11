@@ -19,6 +19,7 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY_MOVE_MADE = "game.go.move_made";
     public static final String ROUTING_KEY_PASS_MADE = "game.go.pass_made";
     public static final String ROUTING_KEY_GAME_ENDED = "game.go.game_ended";
+    public static final String ROUTING_KEY_ACHIEVEMENT_ACQUIRED = "game.go.achievement_acquired";
     public static final String ROUTING_KEY_GAME_REGISTERED = "game.registered";
     public static final String ROUTING_KEY_REGISTRATION_CONFIRMED = "game.go.registration_confirmed";
     public static final String REGISTRATION_RESPONSE_QUEUE = "go.registration.response";
