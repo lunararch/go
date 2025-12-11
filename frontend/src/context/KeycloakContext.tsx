@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import Keycloak from 'keycloak-js';
+import Keycloak, { type KeycloakInitOptions } from 'keycloak-js';
 
 interface KeycloakContextType {
   keycloak: Keycloak | null;
@@ -65,13 +65,16 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     clientId: import.meta.env.VITE_AUTH_CLIENT || 'boardgame-frontend',
                 });
 
-                const auth = await kc.init({
+                const initOptions: KeycloakInitOptions & { thirdPartyCookies?: boolean } = {
                     onLoad: 'check-sso',
                     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
                     checkLoginIframe: false,
                     pkceMethod: 'S256',
-                    redirectUri: redirectUri, // Explicit redirect URI prevents redirect loops
-                });
+                    thirdPartyCookies: false,
+                    redirectUri: redirectUri
+                };
+
+                const auth = await kc.init(initOptions);
 
                 setKeycloak(kc);
                 setAuthenticated(auth);
