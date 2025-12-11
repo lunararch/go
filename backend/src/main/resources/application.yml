@@ -64,11 +64,11 @@ management:
 # Logging
 logging:
   level:
-    root: INFO
-    be.kdg.ip3.go: DEBUG
+    root: WARN
+    be.kdg.ip3.go: INFO
     org.hibernate.SQL: OFF
     org.hibernate.type.descriptor.sql.BasicBinder: OFF
-    org.springframework.security: INFO
-    org.springframework.security.oauth2: INFO
-    org.springframework.security.web: INFO
-    org.springframework.web: INFO
+    org.springframework.security: WARN
+    org.springframework.security.oauth2: WARN
+    org.springframework.security.web: WARN
+    org.springframework.web: WARN
