@@ -20,15 +20,10 @@ public class RegistrationResponseListener {
 
     @RabbitListener(queues = "go.registration.response")
     public void handleRegistrationConfirmation(GameRegistrationConfirmedEvent event) {
-        log.info("Received registration confirmation: registrationId={}, status={}, gameId={}, message={}",
-                event.getRegistrationId(), event.getStatus(), event.getGameId(), event.getMessage());
+        log.info("📨 Received registration confirmation: registrationId={}, gameId={}, message={}",
+                event.getRegistrationId(), event.getGameId(), event.getMessage());
 
-        if ("SUCCESS".equals(event.getStatus())) {
-            GameId gameId = event.getGameId() != null ? GameId.of(event.getGameId()) : null;
-            registrationService.confirmRegistration(event.getRegistrationId(), gameId);
-        } else {
-            log.error("Registration failed: {}", event.getMessage());
-            registrationService.markAsUnregistered();
-        }
+        GameId gameId = event.getGameId() != null ? GameId.of(event.getGameId()) : null;
+        registrationService.confirmRegistration(event.getRegistrationId(), gameId);
     }
 }

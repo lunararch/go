@@ -1,6 +1,7 @@
 package be.kdg.ip3.go.api;
 
 import be.kdg.ip3.go.api.dto.*;
+import be.kdg.ip3.go.application.GoAchievementService;
 import be.kdg.ip3.go.application.GoAIService;
 import be.kdg.ip3.go.application.GoGameService;
 import be.kdg.ip3.go.domain.GameId;
@@ -14,6 +15,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 @RestController
 @RequestMapping("/api/go_game")
 public class GoGameController {
@@ -21,10 +26,12 @@ public class GoGameController {
     private static final Logger log = LoggerFactory.getLogger(GoGameController.class);
     private final GoGameService goGameService;
     private final GoAIService goAIService;
+    private final GoAchievementService achievementService;
 
-    public GoGameController(GoGameService goGameService, GoAIService goAIService) {
+    public GoGameController(GoGameService goGameService, GoAIService goAIService, GoAchievementService achievementService) {
         this.goGameService = goGameService;
         this.goAIService = goAIService;
+        this.achievementService = achievementService;
     }
 
     @PostMapping
@@ -60,7 +67,32 @@ public class GoGameController {
     public ResponseEntity<GameStateResponse> getGameState(@PathVariable String gameId) {
         log.info("Getting game state for ID: {}", gameId);
         GoGame game = goGameService.findById(GameId.of(gameId));
-        return ResponseEntity.ok(GameStateResponse.from(game));
+        GameStateResponse response = GameStateResponse.from(game);
+        
+        // Add new achievements to response
+        Map<String, Set<String>> newAchievements = achievementService.getAndClearNewAchievements(gameId);
+        response = new GameStateResponse(
+                response.gameId(),
+                response.board(),
+                response.boardSize(),
+                response.currentPlayer(),
+                response.status(),
+                response.blackCaptures(),
+                response.whiteCaptures(),
+                response.komi(),
+                response.consecutivePasses(),
+                response.deadStones(),
+                response.blackPlayerConfirmed(),
+                response.whitePlayerConfirmed(),
+                response.bothPlayersReady(),
+                newAchievements.entrySet().stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                Map.Entry::getKey,
+                                e -> List.copyOf(e.getValue())
+                        ))
+        );
+        
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/games/{gameId}/moves")

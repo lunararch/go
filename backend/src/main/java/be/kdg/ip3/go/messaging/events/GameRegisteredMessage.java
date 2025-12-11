@@ -39,6 +39,7 @@ public class GameRegisteredMessage extends GameEvent {
     }
 
     public static GameRegisteredMessage create(
+            String registrationId,
             String gameName,
             String description,
             String version,
@@ -50,7 +51,7 @@ public class GameRegisteredMessage extends GameEvent {
                 .map(dto -> new AchievementInfo(dto.code(), dto.name(), dto.description()))
                 .collect(Collectors.toList());
 
-        return new GameRegisteredMessage(
+        GameRegisteredMessage message = new GameRegisteredMessage(
                 gameName,
                 description,
                 version,
@@ -58,6 +59,8 @@ public class GameRegisteredMessage extends GameEvent {
                 pictureUrl,
                 achievements
         );
+        message.setRegistrationId(registrationId);
+        return message;
     }
 
     public void setRegistrationId(String registrationId) {

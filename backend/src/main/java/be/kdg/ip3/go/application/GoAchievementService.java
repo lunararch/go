@@ -26,6 +26,9 @@ public class GoAchievementService {
     // Track which achievements each player has earned per game
     private final Map<String, Set<String>> playerAchievements = new ConcurrentHashMap<>();
     
+    // Track newly unlocked achievements per player per game (to notify frontend)
+    private final Map<String, Set<String>> newAchievements = new ConcurrentHashMap<>();
+    
     // Track game statistics for achievements
     private final Map<String, Map<ProfileId, GameStats>> gameStats = new ConcurrentHashMap<>();
 
@@ -166,6 +169,10 @@ public class GoAchievementService {
         if (achievements.add(achievementCode)) {
             logger.info("🏆 Achievement unlocked: {} for player {} in game {}", achievementCode, playerId, gameId);
 
+            // Track as new achievement for frontend notification
+            newAchievements.putIfAbsent(key, ConcurrentHashMap.newKeySet());
+            newAchievements.get(key).add(achievementCode);
+
             // Send achievement via RabbitMQ (asynchronous)
             GameId platformGameId = gameRegistrationService.getPlatformGameId();
             if (platformGameId != null) {
@@ -192,10 +199,32 @@ public class GoAchievementService {
     }
 
     /**
+     * Get new achievements for a player in a game (to notify frontend)
+     * Returns and clears the new achievements
+     */
+    public Map<String, Set<String>> getAndClearNewAchievements(String gameId) {
+        Map<String, Set<String>> result = new ConcurrentHashMap<>();
+        
+        // Get all new achievements for this game
+        newAchievements.entrySet().stream()
+                .filter(entry -> entry.getKey().startsWith(gameId + ":"))
+                .forEach(entry -> {
+                    String playerId = entry.getKey().substring((gameId + ":").length());
+                    result.put(playerId, Set.copyOf(entry.getValue()));
+                });
+        
+        // Clear the new achievements after returning them
+        newAchievements.entrySet().removeIf(entry -> entry.getKey().startsWith(gameId + ":"));
+        
+        return result;
+    }
+
+    /**
      * Clear achievements for a game (cleanup after game ends)
      */
     public void clearGameAchievements(String gameId) {
         playerAchievements.keySet().removeIf(key -> key.startsWith(gameId + ":"));
+        newAchievements.keySet().removeIf(key -> key.startsWith(gameId + ":"));
         gameStats.remove(gameId);
     }
     

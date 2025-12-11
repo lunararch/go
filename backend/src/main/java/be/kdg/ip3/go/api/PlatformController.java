@@ -39,6 +39,7 @@ public class PlatformController {
             List<AchievementDto> achievements = getGoAchievements();
 
             GameRegisteredMessage message = GameRegisteredMessage.create(
+                    registrationId,
                     "Go",
                     "Classic strategy board game of territorial control",
                     "1.0.0",

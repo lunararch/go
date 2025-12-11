@@ -86,6 +86,7 @@ public class GameRegistrationService {
             List<AchievementDto> achievements = achievementLoader.getAchievements();
 
             GameRegisteredMessage message = GameRegisteredMessage.create(
+                    registrationId,
                     gameName,
                     gameDescription,
                     gameVersion,
