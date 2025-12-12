@@ -25,6 +25,19 @@ const decodeTokenRoles = (token: string | null): string[] => {
   }
 };
 
+// Detect if running in an iframe (embedded in arc platform)
+const isEmbedded = (): boolean => {
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('embedded') === 'true') {
+      return true;
+    }
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+};
+
 export function KeycloakProvider({ children }: { children: ReactNode }) {
     const [keycloak, setKeycloak] = useState<Keycloak | null>(null);
     const [authenticated, setAuthenticated] = useState(false);
@@ -58,6 +71,60 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                         ? `${window.location.pathname}?${remainingParams}`
                         : window.location.pathname;
                     window.history.replaceState({}, document.title, newUrl);
+                    return;
+                }
+
+                // When embedded in arc platform, request token via postMessage instead of using Keycloak SSO
+                // This avoids third-party cookie issues in modern browsers
+                if (isEmbedded()) {
+                    console.log('[Keycloak] Running embedded - requesting token from parent platform');
+                    
+                    let tokenReceived = false;
+                    
+                    // Set up listener for token from parent
+                    const handleTokenMessage = (event: MessageEvent) => {
+                        if (event.data?.type === 'AUTH_TOKEN' && event.data?.token) {
+                            console.log('[Keycloak] Received token from parent platform');
+                            tokenReceived = true;
+                            const receivedToken = event.data.token;
+                            setToken(receivedToken);
+                            setAuthenticated(true);
+                            setLoading(false);
+                            sessionStorage.setItem('keycloak_token', receivedToken);
+                            
+                            const roles = decodeTokenRoles(receivedToken);
+                            setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+                            
+                            window.removeEventListener('message', handleTokenMessage);
+                        }
+                    };
+                    
+                    window.addEventListener('message', handleTokenMessage);
+                    
+                    // Send GAME_READY to request token from parent
+                    try {
+                        window.parent.postMessage({ type: 'GAME_READY' }, '*');
+                        console.log('[Keycloak] Sent GAME_READY to parent');
+                    } catch (e) {
+                        console.error('[Keycloak] Failed to send GAME_READY:', e);
+                    }
+                    
+                    // Set a timeout in case parent doesn't respond
+                    setTimeout(() => {
+                        if (!tokenReceived) {
+                            console.warn('[Keycloak] Timeout waiting for token from parent, checking sessionStorage');
+                            window.removeEventListener('message', handleTokenMessage);
+                            const storedToken = sessionStorage.getItem('keycloak_token');
+                            if (storedToken) {
+                                setToken(storedToken);
+                                setAuthenticated(true);
+                                const roles = decodeTokenRoles(storedToken);
+                                setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+                            }
+                            setLoading(false);
+                        }
+                    }, 3000);
+                    
                     return;
                 }
 
