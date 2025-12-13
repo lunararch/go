@@ -1,8 +1,7 @@
 package be.kdg.ip3.go.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.amqp.core.AmqpAdmin;
-import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -32,15 +31,15 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public org.springframework.amqp.core.Queue registrationResponseQueue() {
-        return new org.springframework.amqp.core.Queue(REGISTRATION_RESPONSE_QUEUE, true);
+    public Queue registrationResponseQueue() {
+        return new Queue(REGISTRATION_RESPONSE_QUEUE, true);
     }
 
     @Bean
-    public org.springframework.amqp.core.Binding registrationResponseBinding(
-            org.springframework.amqp.core.Queue registrationResponseQueue,
+    public Binding registrationResponseBinding(
+            Queue registrationResponseQueue,
             TopicExchange gameEventsExchange) {
-        return org.springframework.amqp.core.BindingBuilder
+        return BindingBuilder
                 .bind(registrationResponseQueue)
                 .to(gameEventsExchange)
                 .with(ROUTING_KEY_REGISTRATION_CONFIRMED);
@@ -50,7 +49,6 @@ public class RabbitMQConfig {
     public MessageConverter jsonMessageConverter(ObjectMapper objectMapper) {
         Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter(objectMapper);
 
-        // Configure to include type information for polymorphic deserialization
         DefaultClassMapper classMapper = new DefaultClassMapper();
         classMapper.setTrustedPackages("be.kdg.ip3.*");
 

@@ -5,6 +5,7 @@ import be.kdg.ip3.go.application.AchievementLoader;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.GameRegisteredMessage;
+import be.kdg.ip3.go.shared.RegistrationId;
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import org.slf4j.Logger;
@@ -78,7 +79,7 @@ public class GameRegistrationService {
     private void attemptRegistration() {
         try {
             if (registrationId == null) {
-                registrationId = UUID.randomUUID().toString();
+                registrationId = RegistrationId.generate().id();
             }
 
             log.info("Attempting to register Go game with platform. Frontend URL: {}", gameFrontendUrl);
@@ -86,7 +87,7 @@ public class GameRegistrationService {
             List<AchievementDto> achievements = achievementLoader.getAchievements();
 
             GameRegisteredMessage message = GameRegisteredMessage.create(
-                    registrationId,
+                    RegistrationId.of(registrationId),
                     gameName,
                     gameDescription,
                     gameVersion,

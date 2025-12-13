@@ -6,7 +6,7 @@ import lombok.Getter;
 import java.time.LocalDateTime;
 
 @Getter
-@JsonIgnoreProperties(ignoreUnknown = true) //TODO ook nakijken of dit moet
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class GameRegistrationConfirmedEvent {
     private String registrationId;
     private String gameId;
@@ -16,7 +16,7 @@ public class GameRegistrationConfirmedEvent {
 
 
     protected GameRegistrationConfirmedEvent() {
-    } // For deserialization
+    } // for JPA
 
     public GameRegistrationConfirmedEvent(String registrationId, String gameId, String status, String message, LocalDateTime timestamp) {
         this.registrationId = registrationId;

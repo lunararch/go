@@ -144,7 +144,6 @@ export default function GoBoard({
                                     } : {},
                                 }}
                             >
-                                {/* Grid lines */}
                                 <Box
                                     sx={{
                                         position: 'absolute',
@@ -168,7 +167,6 @@ export default function GoBoard({
                                     }}
                                 />
 
-                                {/* Hoshi point */}
                                 {isHoshi(row, col) && (
                                     <Box
                                         sx={{
@@ -184,7 +182,6 @@ export default function GoBoard({
                                     />
                                 )}
 
-                                {/* Territory marker */}
                                 {stone === "EMPTY" && showTerritory && territoryColor && (
                                     <Box
                                         sx={{
@@ -201,7 +198,6 @@ export default function GoBoard({
                                     />
                                 )}
 
-                                {/* Stone */}
                                 {stone !== "EMPTY" && (
                                     <Box
                                         sx={{

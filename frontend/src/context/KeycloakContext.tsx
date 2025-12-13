@@ -1,7 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import Keycloak, { type KeycloakInitOptions } from 'keycloak-js';
-import {createContext, type ReactNode, useContext, useEffect, useState} from 'react';
-import Keycloak from 'keycloak-js';
 
 interface KeycloakContextType {
   keycloak: Keycloak | null;
@@ -76,14 +74,11 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     return;
                 }
 
-                // When embedded in arc platform, request token via postMessage instead of using Keycloak SSO
-                // This avoids third-party cookie issues in modern browsers
                 if (isEmbedded()) {
                     console.log('[Keycloak] Running embedded - requesting token from parent platform');
 
                     let tokenReceived = false;
 
-                    // Set up listener for token from parent
                     const handleTokenMessage = (event: MessageEvent) => {
                         if (event.data?.type === 'AUTH_TOKEN' && event.data?.token) {
                             console.log('[Keycloak] Received token from parent platform');
@@ -103,7 +98,6 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
 
                     window.addEventListener('message', handleTokenMessage);
 
-                    // Send GAME_READY to request token from parent
                     try {
                         window.parent.postMessage({ type: 'GAME_READY' }, '*');
                         console.log('[Keycloak] Sent GAME_READY to parent');
@@ -111,7 +105,6 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                         console.error('[Keycloak] Failed to send GAME_READY:', e);
                     }
 
-                    // Set a timeout in case parent doesn't respond
                     setTimeout(() => {
                         if (!tokenReceived) {
                             console.warn('[Keycloak] Timeout waiting for token from parent, checking sessionStorage');
@@ -203,7 +196,6 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
     );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useKeycloak = () => {
   const context = useContext(KeycloakContext);
   if (context === undefined) {

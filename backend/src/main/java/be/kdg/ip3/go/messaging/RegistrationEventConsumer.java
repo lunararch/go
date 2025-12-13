@@ -1,5 +1,6 @@
 package be.kdg.ip3.go.messaging;
 
+import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.service.GameRegistrationService;
 import be.kdg.ip3.go.messaging.events.GameRegistrationConfirmedEvent;
 import org.slf4j.Logger;
@@ -24,7 +25,7 @@ public class RegistrationEventConsumer {
         
         gameRegistrationService.confirmRegistration(
                 event.getRegistrationId(),
-                be.kdg.ip3.go.domain.GameId.of(event.getGameId())
+                GameId.of(event.getGameId())
         );
     }
 }

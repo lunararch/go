@@ -104,7 +104,6 @@ public class GoGameService {
         gameRepository.save(game);
         cacheService.cacheGame(game);
 
-        // Check for achievements after move
         achievementService.checkAfterStonePlacement(game, currentPlayerId, position.row(), position.col(), capturedStones);
 
         MoveMadeEvent event = new MoveMadeEvent(
@@ -137,7 +136,6 @@ public class GoGameService {
         gameRepository.save(game);
         cacheService.cacheGame(game);
 
-        // Check for achievements after pass
         achievementService.checkAfterPass(game, currentPlayerId);
 
         boolean enteredScoringPhase = game.getStatus().isInScoringPhase();

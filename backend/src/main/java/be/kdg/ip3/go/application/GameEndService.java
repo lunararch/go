@@ -34,17 +34,12 @@ public class GameEndService {
 
         log.info("Processing game end for game {}: status={}", game.getGameId().id(), status);
 
-        // Check achievements before publishing
         if (scoringResult != null) {
             ProfileId winnerId = scoringResult.blackScore() > scoringResult.whiteScore() 
                     ? game.getBlackPlayerId() 
                     : game.getWhitePlayerId();
-            int winnerScore = (int) (scoringResult.blackScore() > scoringResult.whiteScore() 
-                    ? scoringResult.blackScore() 
-                    : scoringResult.whiteScore());
-            int loserScore = (int) (scoringResult.blackScore() > scoringResult.whiteScore() 
-                    ? scoringResult.whiteScore() 
-                    : scoringResult.blackScore());
+            int winnerScore = (int) (Math.max(scoringResult.blackScore(), scoringResult.whiteScore()));
+            int loserScore = (int) (Math.min(scoringResult.blackScore(), scoringResult.whiteScore()));
             
             achievementService.checkAtGameEnd(game, winnerId, winnerScore, loserScore);
         }

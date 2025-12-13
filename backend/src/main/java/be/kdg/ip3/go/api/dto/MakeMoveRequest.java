@@ -14,6 +14,4 @@ public record MakeMoveRequest(
         @Min(value = 0, message = "Column must be >= 0")
         @Max(value = 18, message = "Column must be < 19")
         Integer col
-
-
 ) {}

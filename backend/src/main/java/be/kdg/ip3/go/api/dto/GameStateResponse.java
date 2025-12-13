@@ -41,7 +41,7 @@ public record GameStateResponse(
                 game.isBlackPlayerConfirmedDeadStones(),
                 game.isWhitePlayerConfirmedDeadStones(),
                 game.areBothPlayersReady(),
-                Map.of()  // Empty map - achievements will be populated by controller
+                Map.of()
         );
     }
 

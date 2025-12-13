@@ -122,15 +122,4 @@ public class GoAIService {
             throw new RuntimeException("Failed to execute AI move: " + e.getMessage(), e);
         }
     }
-
-//    public boolean isCurrentPlayerAi(GameId gameId) {
-//        GoGame game = gameRepository.findById(gameId)
-//                .orElseThrow(() -> new GameNotFoundException(gameId.id()));
-//
-//        String currentPlayerId = game.getCurrentPlayer() == StoneColor.BLACK
-//                ? game.getBlackPlayerId()
-//                : game.getWhitePlayerId();
-//
-//        return isAiPlayer(currentPlayerId);
-//    }
 }

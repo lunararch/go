@@ -69,7 +69,6 @@ public class GoGameController {
         GoGame game = goGameService.findById(GameId.of(gameId));
         GameStateResponse response = GameStateResponse.from(game);
         
-        // Add new achievements to response
         Map<String, Set<String>> newAchievements = achievementService.getAndClearNewAchievements(gameId);
         response = new GameStateResponse(
                 response.gameId(),

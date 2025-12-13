@@ -1,6 +1,8 @@
 package be.kdg.ip3.go.messaging.events;
 
 import be.kdg.ip3.go.api.dto.AchievementDto;
+import be.kdg.ip3.go.domain.GameId;
+import be.kdg.ip3.go.shared.RegistrationId;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 
@@ -23,13 +25,13 @@ public class GameRegisteredMessage extends GameEvent {
 
     public GameRegisteredMessage() {
         super();
-        this.registrationId = UUID.randomUUID().toString();
+        this.registrationId = RegistrationId.generate().id();
     }
 
     public GameRegisteredMessage(String gameName, String description, String version,
                                  String frontendUrl, String pictureUrl, List<AchievementInfo> availableAchievements) {
         super("GAME_REGISTERED", LocalDateTime.now());
-        this.registrationId = UUID.randomUUID().toString();
+        this.registrationId = RegistrationId.generate().id();
         this.gameName = gameName;
         this.description = description;
         this.version = version;
@@ -39,7 +41,7 @@ public class GameRegisteredMessage extends GameEvent {
     }
 
     public static GameRegisteredMessage create(
-            String registrationId,
+            RegistrationId registrationId,
             String gameName,
             String description,
             String version,
@@ -63,8 +65,8 @@ public class GameRegisteredMessage extends GameEvent {
         return message;
     }
 
-    public void setRegistrationId(String registrationId) {
-        this.registrationId = registrationId;
+    public void setRegistrationId(RegistrationId registrationId) {
+        this.registrationId = registrationId.id();
     }
 
     public void setGameName(String gameName) {
@@ -91,6 +93,7 @@ public class GameRegisteredMessage extends GameEvent {
         this.availableAchievements = availableAchievements;
     }
 
+    @Getter
     public static class AchievementInfo {
         private String code;
         private String name;
@@ -105,24 +108,12 @@ public class GameRegisteredMessage extends GameEvent {
             this.description = description;
         }
 
-        public String getCode() {
-            return code;
-        }
-
         public void setCode(String code) {
             this.code = code;
         }
 
-        public String getName() {
-            return name;
-        }
-
         public void setName(String name) {
             this.name = name;
-        }
-
-        public String getDescription() {
-            return description;
         }
 
         public void setDescription(String description) {
