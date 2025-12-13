@@ -5,7 +5,7 @@ WORKDIR /app
 ARG VITE_AUTH_URL=/auth
 ARG VITE_AUTH_REALM=boardgame-realm
 ARG VITE_AUTH_CLIENT=boardgame-frontend
-ARG VITE_GO_SERVICE=/api/game
+ARG VITE_GO_SERVICE=/api/go_game
 ARG VITE_REDIRECT_URI
 
 # Set as environment variables for Vite build

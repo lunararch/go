@@ -78,6 +78,7 @@ public class GameCacheService {
         data.put("blackCaptures", game.getBlackCaptures());
         data.put("whiteCaptures", game.getWhiteCaptures());
         data.put("komi", game.getKomi());
+        data.put("timeControlMinutes", game.getTimeControlMinutes());
         data.put("lastUpdatedAt", game.getLastUpdatedAt().toString());
         if (game.getEndedAt() != null) {
             data.put("endedAt", game.getEndedAt().toString());

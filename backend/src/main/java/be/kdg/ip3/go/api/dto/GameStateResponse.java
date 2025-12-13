@@ -3,6 +3,7 @@ package be.kdg.ip3.go.api.dto;
 import be.kdg.ip3.go.domain.GoGame;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public record GameStateResponse(
@@ -18,7 +19,8 @@ public record GameStateResponse(
         List<PositionDto> deadStones,
         boolean blackPlayerConfirmed,
         boolean whitePlayerConfirmed,
-        boolean bothPlayersReady
+        boolean bothPlayersReady,
+        Map<String, List<String>> newAchievements
 ) {
     public static GameStateResponse from(GoGame game) {
         List<PositionDto> deadStonesList = game.getDeadStones().getDeadPositions().stream()
@@ -38,7 +40,8 @@ public record GameStateResponse(
                 deadStonesList,
                 game.isBlackPlayerConfirmedDeadStones(),
                 game.isWhitePlayerConfirmedDeadStones(),
-                game.areBothPlayersReady()
+                game.areBothPlayersReady(),
+                Map.of()
         );
     }
 

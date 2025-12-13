@@ -25,6 +25,19 @@ const decodeTokenRoles = (token: string | null): string[] => {
   }
 };
 
+// Detect if running in an iframe (embedded in arc platform)
+const isEmbedded = (): boolean => {
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('embedded') === 'true') {
+      return true;
+    }
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+};
+
 export function KeycloakProvider({ children }: { children: ReactNode }) {
     const [keycloak, setKeycloak] = useState<Keycloak | null>(null);
     const [authenticated, setAuthenticated] = useState(false);
@@ -47,6 +60,8 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     setAuthenticated(true);
                     setLoading(false);
 
+                    sessionStorage.setItem('keycloak_token', urlToken);
+
                     const roles = decodeTokenRoles(urlToken);
                     setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
 
@@ -56,6 +71,55 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                         ? `${window.location.pathname}?${remainingParams}`
                         : window.location.pathname;
                     window.history.replaceState({}, document.title, newUrl);
+                    return;
+                }
+
+                if (isEmbedded()) {
+                    console.log('[Keycloak] Running embedded - requesting token from parent platform');
+
+                    let tokenReceived = false;
+
+                    const handleTokenMessage = (event: MessageEvent) => {
+                        if (event.data?.type === 'AUTH_TOKEN' && event.data?.token) {
+                            console.log('[Keycloak] Received token from parent platform');
+                            tokenReceived = true;
+                            const receivedToken = event.data.token;
+                            setToken(receivedToken);
+                            setAuthenticated(true);
+                            setLoading(false);
+                            sessionStorage.setItem('keycloak_token', receivedToken);
+
+                            const roles = decodeTokenRoles(receivedToken);
+                            setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+
+                            window.removeEventListener('message', handleTokenMessage);
+                        }
+                    };
+
+                    window.addEventListener('message', handleTokenMessage);
+
+                    try {
+                        window.parent.postMessage({ type: 'GAME_READY' }, '*');
+                        console.log('[Keycloak] Sent GAME_READY to parent');
+                    } catch (e) {
+                        console.error('[Keycloak] Failed to send GAME_READY:', e);
+                    }
+
+                    setTimeout(() => {
+                        if (!tokenReceived) {
+                            console.warn('[Keycloak] Timeout waiting for token from parent, checking sessionStorage');
+                            window.removeEventListener('message', handleTokenMessage);
+                            const storedToken = sessionStorage.getItem('keycloak_token');
+                            if (storedToken) {
+                                setToken(storedToken);
+                                setAuthenticated(true);
+                                const roles = decodeTokenRoles(storedToken);
+                                setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
+                            }
+                            setLoading(false);
+                        }
+                    }, 3000);
+
                     return;
                 }
 
@@ -81,6 +145,10 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                 setToken(kc.token || null);
                 setLoading(false);
 
+                if (kc.token) {
+                    sessionStorage.setItem('keycloak_token', kc.token);
+                }
+
                 if (auth && kc.token) {
                     const roles = decodeTokenRoles(kc.token);
                     setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
@@ -92,6 +160,9 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                             .then((refreshed) => {
                                 if (refreshed) {
                                     setToken(kc.token || null);
+                                    if (kc.token) {
+                                        sessionStorage.setItem('keycloak_token', kc.token);
+                                    }
                                 }
                             })
                             .catch(() => {
@@ -113,6 +184,8 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
     };
 
     const logout = () => {
+        sessionStorage.removeItem('keycloak_token');
+        localStorage.removeItem('keycloak_token');
         keycloak?.logout();
     };
 
@@ -123,7 +196,6 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
     );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useKeycloak = () => {
   const context = useContext(KeycloakContext);
   if (context === undefined) {

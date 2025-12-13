@@ -18,14 +18,14 @@ public class GoGameRepositoryImpl implements GoGameRepository {
 
     @Override
     public void save(GoGame game) {
-        GoGameJpaEntity entity = GoGameJpaEntity.fromDomain(game);
+        JpaGoGameEntity entity = JpaGoGameEntity.fromDomain(game);
         jpaRepository.save(entity);
     }
 
     @Override
     public Optional<GoGame> findById(GameId gameId) {
         return jpaRepository.findById(gameId.id())
-                .map(GoGameJpaEntity::toDomain);
+                .map(JpaGoGameEntity::toDomain);
     }
 
     @Override

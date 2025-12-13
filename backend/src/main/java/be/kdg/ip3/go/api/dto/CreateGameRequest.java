@@ -14,7 +14,11 @@ public record CreateGameRequest(
         @Max(value = 19, message = "Board size must be 0 (default 19), 9, 13, or 19")
         int boardSize,
         
-        double komi
+        double komi,
+        
+        @Min(value = 1, message = "Time control must be at least 1 minute")
+        @Max(value = 180, message = "Time control cannot exceed 180 minutes")
+        int timeControlMinutes
 ) {
     public CreateGameRequest {
         if (boardSize == 0) {
@@ -22,6 +26,9 @@ public record CreateGameRequest(
         }
         if (komi == 0.0) {
             komi = 7.5;
+        }
+        if (timeControlMinutes == 0) {
+            timeControlMinutes = 10;
         }
         
         if (boardSize != 9 && boardSize != 13 && boardSize != 19) {
