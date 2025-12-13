@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { executeAiMove } from '../services/goApi';
-import type { GameStateResponse, StoneColor } from '../services/goApi';
-import { useQueryClient } from '@tanstack/react-query';
+import {useEffect, useRef, useState} from 'react';
+import type {GameStateResponse, StoneColor} from '../services/goApi';
+import {executeAiMove} from '../services/goApi';
+import {useQueryClient} from '@tanstack/react-query';
 
 export interface AiPlayerConfig {
     color: StoneColor;
@@ -14,7 +14,6 @@ interface UseGoAiOptions {
     currentUserId?: string | null;
     blackPlayerId?: string;
     whitePlayerId?: string;
-    token?: string | null;
 }
 
 export function useGoAi({
@@ -23,7 +22,6 @@ export function useGoAi({
     currentUserId,
     blackPlayerId,
     whitePlayerId,
-    token,
 }: UseGoAiOptions) {
     const queryClient = useQueryClient();
     const [aiPlayers, setAiPlayers] = useState<AiPlayerConfig[]>([]);
@@ -32,11 +30,11 @@ export function useGoAi({
     const lastProcessedTurnRef = useRef<string | null>(null);
     const hasAutoEnabledAi = useRef(false);
 
-    const isAiPlayerId = useCallback((odcUserId: string | undefined) => {
+    const isAiPlayerId = (odcUserId: string | undefined) => {
         return odcUserId?.startsWith('AI-') ?? false;
-    }, []);
+    };
 
-    const enableAiForColor = useCallback((color: StoneColor) => {
+    const enableAiForColor = (color: StoneColor) => {
         setAiPlayers((prev) => {
             const existing = prev.find((p) => p.color === color);
             if (existing) {
@@ -45,14 +43,14 @@ export function useGoAi({
             return [...prev, { color, enabled: true }];
         });
         console.log(`🤖 AI enabled for ${color}`);
-    }, []);
+    };
 
-    const disableAiForColor = useCallback((color: StoneColor) => {
+    const disableAiForColor = (color: StoneColor) => {
         setAiPlayers((prev) => prev.map((p) => (p.color === color ? { ...p, enabled: false } : p)));
         console.log(`🤖 AI disabled for ${color}`);
-    }, []);
+    };
 
-    const toggleAiForColor = useCallback((color: StoneColor) => {
+    const toggleAiForColor = (color: StoneColor) => {
         setAiPlayers((prev) => {
             const existing = prev.find((p) => p.color === color);
             if (existing) {
@@ -60,65 +58,62 @@ export function useGoAi({
             }
             return [...prev, { color, enabled: true }];
         });
-    }, []);
+    };
 
-    const isAiControlled = useCallback(
-        (color: StoneColor) => {
-            return aiPlayers.some((p) => p.color === color && p.enabled);
-        },
-        [aiPlayers]
-    );
+    const isAiControlled = (color: StoneColor) => {
+        return aiPlayers.some((p) => p.color === color && p.enabled);
+    };
 
-    const getMyColor = useCallback((): StoneColor | null => {
+    const getMyColor = (): StoneColor | null => {
         if (currentUserId === blackPlayerId) return 'BLACK';
         if (currentUserId === whitePlayerId) return 'WHITE';
         return null;
-    }, [currentUserId, blackPlayerId, whitePlayerId]);
+    };
 
-    const enableAiForOpponent = useCallback(() => {
+    const enableAiForOpponent = () => {
         const myColor = getMyColor();
         if (!myColor) return;
 
         const opponentColor: StoneColor = myColor === 'BLACK' ? 'WHITE' : 'BLACK';
         enableAiForColor(opponentColor);
         console.log(`🤖 AI enabled for opponent (${opponentColor})`);
-    }, [getMyColor, enableAiForColor]);
+    };
 
-    const enableAiForSelf = useCallback(() => {
+    const enableAiForSelf = () => {
         const myColor = getMyColor();
         if (myColor) {
             enableAiForColor(myColor);
             console.log(`🤖 AI takeover enabled for ${myColor} (self)`);
         }
-    }, [getMyColor, enableAiForColor]);
+    };
 
-    const enableAiForAllPlayers = useCallback(() => {
+    const enableAiForAllPlayers = () => {
         enableAiForColor('BLACK');
         enableAiForColor('WHITE');
         console.log(`🤖 AI enabled for ALL players (full auto-play mode)`);
-    }, [enableAiForColor]);
+    };
 
-    const disableAiForAllPlayers = useCallback(() => {
+    const disableAiForAllPlayers = () => {
         disableAiForColor('BLACK');
         disableAiForColor('WHITE');
         console.log(`🤖 AI disabled for ALL players`);
-    }, [disableAiForColor]);
+    };
 
-    const areAllPlayersAiControlled = useCallback(() => {
+    const areAllPlayersAiControlled = () => {
         return isAiControlled('BLACK') && isAiControlled('WHITE');
-    }, [isAiControlled]);
+    };
 
-    const disableAiForSelf = useCallback(() => {
+    const disableAiForSelf = () => {
         const myColor = getMyColor();
         if (myColor) {
             disableAiForColor(myColor);
         }
-    }, [getMyColor, disableAiForColor]);
+    };
 
-    const isSelfAiControlled = useCallback(() => {
+    const isSelfAiControlled = () => {
         const myColor = getMyColor();
         return myColor ? isAiControlled(myColor) : false;
-    }, [getMyColor, isAiControlled]);
+    };
 
     useEffect(() => {
         if (hasAutoEnabledAi.current) return;
@@ -145,7 +140,8 @@ export function useGoAi({
 
         if (!isAiControlled(currentColor)) return;
 
-        const moveKey = `${gameState.blackCaptures}-${gameState.whiteCaptures}-${currentColor}`;
+        const stoneCount = gameState.board.flat().filter(cell => cell !== 'EMPTY').length;
+        const moveKey = `${stoneCount}-${currentColor}`;
 
         if (lastProcessedTurnRef.current === moveKey) {
             console.log(`🤖 Skipping duplicate move for ${moveKey}`);
@@ -167,10 +163,10 @@ export function useGoAi({
 
             try {
                 console.log(`🤖 Executing AI move for ${currentColor}...`);
-                const updatedGameState = await executeAiMove(gameId, token);
+                const updatedGameState = await executeAiMove(gameId);
 
                 console.log(`🤖 AI move executed for ${currentColor}, new current player: ${updatedGameState.currentPlayer}`);
-                queryClient.setQueryData(['go-game-state', gameId, token], updatedGameState);
+                queryClient.setQueryData(['go-game-state', gameId], updatedGameState);
 
             } catch (error) {
                 console.error(`🤖 AI move failed for ${currentColor}:`, error);
@@ -189,7 +185,6 @@ export function useGoAi({
     }, [
         gameState,
         gameId,
-        token,
         isAiControlled,
         isProcessingMove,
         queryClient,

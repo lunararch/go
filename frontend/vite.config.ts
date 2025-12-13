@@ -8,6 +8,9 @@ export default defineConfig({
     port: 3004,
     strictPort: true,
     host: true,
+    headers: {
+      'Content-Security-Policy': "frame-ancestors 'self' http://localhost http://*.localhost",
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8085',

@@ -9,13 +9,13 @@ import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.GameStartedEvent;
 import be.kdg.ip3.go.messaging.events.MoveMadeEvent;
 import be.kdg.ip3.go.messaging.events.PassMadeEvent;
+import be.kdg.ip3.go.service.GameRegistrationService;
+import be.kdg.ip3.go.shared.ProfileId;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
-import java.util.Arrays;
 
 @Service
 @Transactional
@@ -27,111 +27,74 @@ public class GoGameService {
     private final GameCacheService cacheService;
     private final GameEventPublisher eventPublisher;
     private final GameEndService gameEndService;
+    private final GameRegistrationService registrationService;
+    private final GoAchievementService achievementService;
     private final ChineseScoring chineseScoring;
 
     public GoGameService(GoGameRepository gameRepository,
                          GameCacheService cacheService,
                          GameEventPublisher eventPublisher,
-                         GameEndService gameEndService) {
+                         GameEndService gameEndService,
+                         GameRegistrationService registrationService,
+                         GoAchievementService achievementService) {
         this.gameRepository = gameRepository;
         this.cacheService = cacheService;
         this.eventPublisher = eventPublisher;
         this.gameEndService = gameEndService;
+        this.registrationService = registrationService;
+        this.achievementService = achievementService;
         this.chineseScoring = new ChineseScoring();
     }
 
-    public GoGame createGame(String blackPlayerId, String whitePlayerId, int boardSize, double komi) {
-        log.info("Creating new Go game: black={}, white={}, size={}, komi={}",
-                blackPlayerId, whitePlayerId, boardSize, komi);
+    public GoGame createGame(GameId gameId, ProfileId blackPlayerId, ProfileId whitePlayerId, int boardSize, double komi, int timeControlMinutes) {
+        log.info("Creating Go game id={}, black={}, white={}, size={}, komi={}, timeControl={}min",
+                gameId, blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
 
-        GoGame game = new GoGame(blackPlayerId, whitePlayerId, boardSize, komi);
-
-        try {
-            gameRepository.save(game);
-            cacheService.cacheGame(game);
-
-            GameStartedEvent event = new GameStartedEvent(
-                    game.getGameId().id(),
-                    Arrays.asList(blackPlayerId, whitePlayerId),
-                    boardSize
-            );
-            eventPublisher.publishGameStarted(event);
-
-            log.info("Go game created successfully: {}", game.getGameId().id());
-            return game;
-
-        } catch (DataIntegrityViolationException e) {
-            log.warn("Duplicate game creation detected for game {}", game.getGameId().id());
-            return gameRepository.findById(game.getGameId())
-                    .orElseThrow(() -> new IllegalStateException("Failed to create or retrieve game", e));
-        }
-    }
-
-    public GoGame createGame(GameId gameId, String blackPlayerId, String whitePlayerId, int boardSize, double komi) {
-        log.info("Creating Go game with ID {}: black={}, white={}, size={}, komi={}",
-                gameId.id(), blackPlayerId, whitePlayerId, boardSize, komi);
-
-        if (gameRepository.exists(gameId)) {
-            log.info("Game {} already exists, returning existing game", gameId.id());
-            return findById(gameId);
-        }
-
-        GoGame game = GoGame.reconstruct(
-                gameId,
-                new Board(boardSize),
-                StoneColor.BLACK,
-                GameStatus.IN_PROGRESS,
-                boardSize,
-                komi,
-                blackPlayerId,
-                whitePlayerId,
-                java.time.LocalDateTime.now(),
-                java.time.LocalDateTime.now(),
-                null,
-                0,
-                new Board(boardSize).getBoardHash(),
-                0,
-                0,
-                new DeadStones(),
-                false,
-                false
-        );
+        GoGame game = new GoGame(gameId, blackPlayerId, whitePlayerId, boardSize, komi, timeControlMinutes);
 
         try {
             gameRepository.save(game);
             cacheService.cacheGame(game);
 
+            GameId platformGameId = registrationService.getPlatformGameId();
+            if (platformGameId == null) {
+                log.warn("Platform game ID not available yet. Game may not be properly tracked by platform.");
+                platformGameId = GameId.of("go");
+            }
+
             GameStartedEvent event = new GameStartedEvent(
                     game.getGameId().id(),
-                    Arrays.asList(blackPlayerId, whitePlayerId),
-                    boardSize
+                    platformGameId.id(),
+                    blackPlayerId.id(),
+                    whitePlayerId.id()
             );
             eventPublisher.publishGameStarted(event);
 
-            log.info("Go game created successfully with predefined ID: {}", game.getGameId().id());
+            log.info("Go game created successfully with ID: {} (Platform GameID: {})", game.getGameId().id(), platformGameId);
             return game;
 
         } catch (DataIntegrityViolationException e) {
-            log.warn("Duplicate game creation detected for game {}", gameId.id());
-            return findById(gameId);
+            log.warn("Duplicate game creation detected for game {}", game.getGameId());
+            return findById(game.getGameId());
         }
     }
 
-    public GoGame makeMove(GameId gameId, Position position, String playerId) {
-        log.info("Making move: game={}, player={}, position=({},{})",
-                gameId.id(), playerId, position.row(), position.col());
+    public GoGame makeMove(GameId gameId, Position position) {
+        log.info("Making move: game={}, position=({},{})",
+                gameId.id(), position.row(), position.col());
 
         GoGame game = findById(gameId);
 
-        if (!game.isPlayerInGame(playerId)) {
-            throw new IllegalStateException("Player is not part of this game");
-        }
+        StoneColor currentColor = game.getCurrentPlayer();
+        ProfileId currentPlayerId = currentColor == StoneColor.BLACK
+                ? game.getBlackPlayerId()
+                : game.getWhitePlayerId();
 
-        int capturesBefore = game.getCurrentPlayer() == StoneColor.BLACK
+        int capturesBefore = currentColor == StoneColor.BLACK
                 ? game.getBlackCaptures()
                 : game.getWhiteCaptures();
 
-        game.makeMove(position, playerId);
+        game.makeMove(position, currentPlayerId);
 
         int capturesAfter = game.getCurrentPlayer().opposite() == StoneColor.BLACK
                 ? game.getBlackCaptures()
@@ -141,12 +104,14 @@ public class GoGameService {
         gameRepository.save(game);
         cacheService.cacheGame(game);
 
+        achievementService.checkAfterStonePlacement(game, currentPlayerId, position.row(), position.col(), capturedStones);
+
         MoveMadeEvent event = new MoveMadeEvent(
                 gameId.id(),
-                playerId,
+                currentPlayerId.id(),
                 position.row(),
                 position.col(),
-                game.getPlayerColor(playerId).name(),
+                game.getPlayerColor(currentPlayerId).name(),
                 capturedStones
         );
         eventPublisher.publishMoveMade(event);
@@ -155,33 +120,29 @@ public class GoGameService {
         return game;
     }
 
-    public GoGame pass(GameId gameId, String playerId) {
-        log.info("Player {} passing in game {}", playerId, gameId.id());
+    public GoGame pass(GameId gameId) {
+        log.info("Player passing in game {}", gameId.id());
 
         GoGame game = findById(gameId);
 
-        if (!game.isPlayerInGame(playerId)) {
-            throw new IllegalStateException("Player is not part of this game");
-        }
+        StoneColor currentColor = game.getCurrentPlayer();
+        ProfileId currentPlayerId = currentColor == StoneColor.BLACK
+                ? game.getBlackPlayerId()
+                : game.getWhitePlayerId();
+        String playerColor = currentColor.name();
 
-        StoneColor color = game.getPlayerColor(playerId);
-        if (color == null) {
-            log.error("Player {} is in game {} but getPlayerColor returned null. Black={}, White={}", 
-                    playerId, gameId.id(), game.getBlackPlayerId(), game.getWhitePlayerId());
-            throw new IllegalStateException("Unable to determine player color");
-        }
-        String playerColor = color.name();
-        
-        game.pass(playerId);
+        game.pass(currentPlayerId);
 
         gameRepository.save(game);
         cacheService.cacheGame(game);
+
+        achievementService.checkAfterPass(game, currentPlayerId);
 
         boolean enteredScoringPhase = game.getStatus().isInScoringPhase();
         
         PassMadeEvent passEvent = new PassMadeEvent(
                 gameId.id(),
-                playerId,
+                currentPlayerId.id(),
                 playerColor,
                 game.getConsecutivePasses(),
                 enteredScoringPhase
@@ -197,16 +158,17 @@ public class GoGameService {
         return game;
     }
 
-    public GoGame resumeGame(GameId gameId, String playerId) {
-        log.info("Player {} requesting to resume game {}", playerId, gameId.id());
+    public GoGame resumeGame(GameId gameId) {
+        log.info("Requesting to resume game {}", gameId.id());
 
         GoGame game = findById(gameId);
 
-        if (!game.isPlayerInGame(playerId)) {
-            throw new IllegalStateException("Player is not part of this game");
-        }
+        StoneColor currentColor = game.getCurrentPlayer();
+        ProfileId currentPlayerId = currentColor == StoneColor.BLACK
+                ? game.getBlackPlayerId()
+                : game.getWhitePlayerId();
 
-        game.resumeGame(playerId);
+        game.resumeGame(currentPlayerId);
 
         gameRepository.save(game);
         cacheService.cacheGame(game);
@@ -216,17 +178,18 @@ public class GoGameService {
         return game;
     }
 
-    public GoGame toggleDeadStone(GameId gameId, int row, int col, String playerId) {
-        log.info("Player {} toggling dead stone at ({},{}) in game {}", playerId, row, col, gameId.id());
+    public GoGame toggleDeadStone(GameId gameId, int row, int col) {
+        log.info("Toggling dead stone at ({},{}) in game {}", row, col, gameId.id());
 
         GoGame game = findById(gameId);
 
-        if (!game.isPlayerInGame(playerId)) {
-            throw new IllegalStateException("Player is not part of this game");
-        }
+        StoneColor currentColor = game.getCurrentPlayer();
+        ProfileId currentPlayerId = currentColor == StoneColor.BLACK
+                ? game.getBlackPlayerId()
+                : game.getWhitePlayerId();
 
         Position position = Position.of(row, col);
-        game.toggleDeadStone(position, playerId);
+        game.toggleDeadStone(position, currentPlayerId);
 
         gameRepository.save(game);
         cacheService.cacheGame(game);
@@ -236,21 +199,22 @@ public class GoGameService {
         return game;
     }
 
-    public GoGame confirmDeadStones(GameId gameId, String playerId) {
-        log.info("Player {} confirming dead stones in game {}", playerId, gameId.id());
+    public GoGame confirmDeadStones(GameId gameId) {
+        log.info("Confirming dead stones in game {}", gameId.id());
 
         GoGame game = findById(gameId);
 
-        if (!game.isPlayerInGame(playerId)) {
-            throw new IllegalStateException("Player is not part of this game");
-        }
+        StoneColor currentColor = game.getCurrentPlayer();
+        ProfileId currentPlayerId = currentColor == StoneColor.BLACK
+                ? game.getBlackPlayerId()
+                : game.getWhitePlayerId();
 
-        game.confirmDeadStones(playerId);
+        game.confirmDeadStones(currentPlayerId);
 
         gameRepository.save(game);
         cacheService.cacheGame(game);
 
-        log.info("Player {} confirmed dead stones in game {}", playerId, gameId.id());
+        log.info("Player {} confirmed dead stones in game {}", currentPlayerId, gameId.id());
 
         if (game.areBothPlayersReady()) {
             log.info("Both players confirmed dead stones in game {}. Calculating final score.", gameId.id());
@@ -276,28 +240,29 @@ public class GoGameService {
         return game;
     }
 
-    public GoGame resign(GameId gameId, String playerId) {
-        log.info("Player {} resigning from game {}", playerId, gameId.id());
+    public GoGame resign(GameId gameId) {
+        log.info("Resigning from game {}", gameId.id());
 
         GoGame game = findById(gameId);
-
-        if (!game.isPlayerInGame(playerId)) {
-            throw new IllegalStateException("Player is not part of this game");
-        }
 
         if (game.getStatus().isFinished()) {
             throw new IllegalStateException("Game is already finished");
         }
 
-        game.resign(playerId);
+        StoneColor currentColor = game.getCurrentPlayer();
+        ProfileId currentPlayerId = currentColor == StoneColor.BLACK
+                ? game.getBlackPlayerId()
+                : game.getWhitePlayerId();
+
+        game.resign(currentPlayerId);
 
         gameRepository.save(game);
         cacheService.cacheGame(game);
 
-        gameEndService.handleResignation(game, playerId);
+        gameEndService.handleResignation(game, currentPlayerId);
 
-        log.info("Player {} resigned from game {}. Game status: {}", 
-                playerId, gameId.id(), game.getStatus());
+        log.info("Player {} resigned from game {}. Game status: {}",
+                currentPlayerId, gameId.id(), game.getStatus());
 
         return game;
     }
@@ -324,7 +289,7 @@ public class GoGameService {
                 .orElseThrow(() -> new GameNotFoundException(gameId.id()));
     }
 
-    public boolean canPlayerJoin(GameId gameId, String playerId) {
+    public boolean canPlayerJoin(GameId gameId, ProfileId playerId) {
         try {
             GoGame game = findById(gameId);
             return game.isPlayerInGame(playerId);

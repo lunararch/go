@@ -7,6 +7,7 @@ import be.kdg.ip3.go.exceptions.GameNotFoundException;
 import be.kdg.ip3.go.infrastructure.cache.GameCacheService;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.MoveMadeEvent;
+import be.kdg.ip3.go.shared.ProfileId;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,8 +51,8 @@ public class GoAIService {
         }
 
         StoneColor currentPlayer = game.getCurrentPlayer();
-        String currentPlayerId = currentPlayer == StoneColor.BLACK 
-                ? game.getBlackPlayerId() 
+        ProfileId currentPlayerId = currentPlayer == StoneColor.BLACK
+                ? game.getBlackPlayerId()
                 : game.getWhitePlayerId();
 
         log.info("AI move for game {}: CurrentPlayer={}, PlayerId={}", 
@@ -72,7 +73,7 @@ public class GoAIService {
                         ? game.getBlackCaptures()
                         : game.getWhiteCaptures();
 
-                game.makeMoveInternal(position, currentPlayerId);
+                game.makeMoveInternal(position);
 
                 int capturesAfter = currentPlayer == StoneColor.BLACK
                         ? game.getBlackCaptures()
@@ -84,7 +85,7 @@ public class GoAIService {
 
                 MoveMadeEvent event = new MoveMadeEvent(
                         gameId.id(),
-                        currentPlayerId,
+                        currentPlayerId.id(),
                         response.row(),
                         response.col(),
                         currentPlayer.name(),
@@ -101,8 +102,8 @@ public class GoAIService {
                     || response.gameStatus() == AiMoveResponseDto.AiGameStatus.NO_VALID_MOVES) {
                 
                 log.warn("AI has no valid moves for {} - passing turn", currentPlayer);
-                
-                game.passInternal(currentPlayerId);
+
+                game.passInternal();
                 
                 gameRepository.save(game);
                 cacheService.cacheGame(game);
@@ -120,16 +121,5 @@ public class GoAIService {
             log.error("Error generating/executing AI move for game {}: {}", gameId.id(), e.getMessage(), e);
             throw new RuntimeException("Failed to execute AI move: " + e.getMessage(), e);
         }
-    }
-
-    public boolean isCurrentPlayerAi(GameId gameId) {
-        GoGame game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new GameNotFoundException(gameId.id()));
-
-        String currentPlayerId = game.getCurrentPlayer() == StoneColor.BLACK 
-                ? game.getBlackPlayerId() 
-                : game.getWhitePlayerId();
-
-        return isAiPlayer(currentPlayerId);
     }
 }
