@@ -1,3 +1,5 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import Keycloak, { type KeycloakInitOptions } from 'keycloak-js';
 import {createContext, type ReactNode, useContext, useEffect, useState} from 'react';
 import Keycloak from 'keycloak-js';
 
@@ -78,9 +80,9 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                 // This avoids third-party cookie issues in modern browsers
                 if (isEmbedded()) {
                     console.log('[Keycloak] Running embedded - requesting token from parent platform');
-                    
+
                     let tokenReceived = false;
-                    
+
                     // Set up listener for token from parent
                     const handleTokenMessage = (event: MessageEvent) => {
                         if (event.data?.type === 'AUTH_TOKEN' && event.data?.token) {
@@ -91,16 +93,16 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                             setAuthenticated(true);
                             setLoading(false);
                             sessionStorage.setItem('keycloak_token', receivedToken);
-                            
+
                             const roles = decodeTokenRoles(receivedToken);
                             setIsAdmin(roles.includes('admin') || roles.includes('ADMIN'));
-                            
+
                             window.removeEventListener('message', handleTokenMessage);
                         }
                     };
-                    
+
                     window.addEventListener('message', handleTokenMessage);
-                    
+
                     // Send GAME_READY to request token from parent
                     try {
                         window.parent.postMessage({ type: 'GAME_READY' }, '*');
@@ -108,7 +110,7 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     } catch (e) {
                         console.error('[Keycloak] Failed to send GAME_READY:', e);
                     }
-                    
+
                     // Set a timeout in case parent doesn't respond
                     setTimeout(() => {
                         if (!tokenReceived) {
@@ -124,7 +126,7 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                             setLoading(false);
                         }
                     }, 3000);
-                    
+
                     return;
                 }
 
@@ -134,13 +136,16 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
                     clientId: import.meta.env.VITE_AUTH_CLIENT || 'boardgame-frontend',
                 });
 
-                const auth = await kc.init({
+                const initOptions: KeycloakInitOptions & { thirdPartyCookies?: boolean } = {
                     onLoad: 'check-sso',
                     silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
                     checkLoginIframe: false,
                     pkceMethod: 'S256',
-                    redirectUri: redirectUri,
-                });
+                    thirdPartyCookies: false,
+                    redirectUri: redirectUri
+                };
+
+                const auth = await kc.init(initOptions);
 
                 setKeycloak(kc);
                 setAuthenticated(auth);
