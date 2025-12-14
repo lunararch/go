@@ -15,6 +15,7 @@ interface GoBoardProps {
     whiteTerritory?: TerritoryPosition[];
     neutralTerritory?: TerritoryPosition[];
     showTerritory?: boolean;
+    showCoordinates?: boolean;
 }
 
 export default function GoBoard({
@@ -26,9 +27,19 @@ export default function GoBoard({
                                     blackTerritory = [],
                                     whiteTerritory = [],
                                     neutralTerritory = [],
-                                    showTerritory = false
+                                    showTerritory = false,
+                                    showCoordinates = true
                                 }: GoBoardProps) {
     const theme = useTheme();
+
+    const getColumnLabel = (col: number): string => {
+        const letters = 'ABCDEFGHJKLMNOPQRST';
+        return letters[col] || '';
+    };
+
+    const getRowLabel = (row: number): string => {
+        return String(boardSize - row);
+    };
 
     const getHoshiPoints = (size: number): [number, number][] => {
         if (size === 19) {
@@ -87,6 +98,7 @@ export default function GoBoard({
     };
 
     const cellSize = Math.min(600 / boardSize, 40);
+    const coordinateSize = showCoordinates ? 20 : 0;
 
     return (
         <Box
@@ -102,16 +114,57 @@ export default function GoBoard({
             <Box
                 sx={{
                     display: 'grid',
-                    gridTemplateColumns: `repeat(${boardSize}, ${cellSize}px)`,
-                    gridTemplateRows: `repeat(${boardSize}, ${cellSize}px)`,
+                    gridTemplateColumns: showCoordinates 
+                        ? `${coordinateSize}px repeat(${boardSize}, ${cellSize}px) ${coordinateSize}px`
+                        : `repeat(${boardSize}, ${cellSize}px)`,
+                    gridTemplateRows: showCoordinates
+                        ? `${coordinateSize}px repeat(${boardSize}, ${cellSize}px) ${coordinateSize}px`
+                        : `repeat(${boardSize}, ${cellSize}px)`,
                     bgcolor: theme.palette.mode === 'dark' ? '#D4A574' : '#DCB',
                     padding: 2,
                     borderRadius: 1,
                     boxShadow: 3,
                 }}
             >
-                {Array.from({length: boardSize}).map((_, row) =>
-                    Array.from({length: boardSize}).map((_, col) => {
+                {showCoordinates && <Box />}
+
+                {showCoordinates && Array.from({length: boardSize}).map((_, col) => (
+                    <Box
+                        key={`top-col-${col}`}
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.75rem',
+                            fontWeight: 'bold',
+                            color: theme.palette.mode === 'dark' ? '#3d2914' : '#3d2914',
+                            userSelect: 'none',
+                        }}
+                    >
+                        {getColumnLabel(col)}
+                    </Box>
+                ))}
+
+                {showCoordinates && <Box />}
+
+                {Array.from({length: boardSize}).map((_, row) => [
+                    showCoordinates && (
+                        <Box
+                            key={`left-row-${row}`}
+                            sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                color: theme.palette.mode === 'dark' ? '#3d2914' : '#3d2914',
+                                userSelect: 'none',
+                            }}
+                        >
+                            {getRowLabel(row)}
+                        </Box>
+                    ),
+                    ...Array.from({length: boardSize}).map((_, col) => {
                         const stone = board[row]?.[col] || "EMPTY";
                         const canPlace = stone === "EMPTY" && !disabled;
 
@@ -232,8 +285,45 @@ export default function GoBoard({
                                 )}
                             </Box>
                         );
-                    })
-                )}
+                    }),
+                    showCoordinates && (
+                        <Box
+                            key={`right-row-${row}`}
+                            sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '0.75rem',
+                                fontWeight: 'bold',
+                                color: theme.palette.mode === 'dark' ? '#3d2914' : '#3d2914',
+                                userSelect: 'none',
+                            }}
+                        >
+                            {getRowLabel(row)}
+                        </Box>
+                    ),
+                ])}
+
+                {showCoordinates && <Box />}
+
+                {showCoordinates && Array.from({length: boardSize}).map((_, col) => (
+                    <Box
+                        key={`bottom-col-${col}`}
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.75rem',
+                            fontWeight: 'bold',
+                            color: theme.palette.mode === 'dark' ? '#3d2914' : '#3d2914',
+                            userSelect: 'none',
+                        }}
+                    >
+                        {getColumnLabel(col)}
+                    </Box>
+                ))}
+
+                {showCoordinates && <Box />}
             </Box>
         </Box>
     );

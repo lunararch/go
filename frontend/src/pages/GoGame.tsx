@@ -31,6 +31,7 @@ import {DEFAULT_GAME_SETTINGS} from "../types";
 export default function GoGame() {
     const {gameId} = useParams<{ gameId: string }>();
     const {token, isAdmin} = useKeycloak();
+    const [showCoordinates, setShowCoordinates] = useState(true);
 
     const {exitGame, isEmbedded} = useArcOverlay({
         gameId: 'go',
@@ -331,7 +332,18 @@ export default function GoGame() {
                                 whiteTerritory={score?.whiteTerritoryPositions}
                                 neutralTerritory={score?.neutralPositions}
                                 showTerritory={isInScoringPhase || isGameOver}
+                                showCoordinates={showCoordinates}
                             />
+
+                            <Box sx={{mt: 2, display: 'flex', justifyContent: 'center'}}>
+                                <Button
+                                    variant="outlined"
+                                    size="small"
+                                    onClick={() => setShowCoordinates(!showCoordinates)}
+                                >
+                                    {showCoordinates ? 'Hide Coordinates' : 'Show Coordinates'}
+                                </Button>
+                            </Box>
 
                             <Box sx={{mt: 3}}>
                                 {isInScoringPhase ? (
