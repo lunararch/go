@@ -77,3 +77,10 @@ logging:
     org.springframework.security.oauth2: WARN
     org.springframework.security.web: WARN
     org.springframework.web: WARN
+
+# AI Player Service Configuration
+ai-service:
+  url: ${AI_SERVICE_URL:http://host.docker.internal:3333}
+  move-endpoint: ${AI_SERVICE_MOVE_ENDPOINT:/ai-player/move}
+  timeout-ms: ${AI_SERVICE_TIMEOUT:10000}
+  enabled: ${AI_SERVICE_ENABLED:true}
