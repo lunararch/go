@@ -1,10 +1,10 @@
 package be.kdg.ip3.go.application;
 
-import be.kdg.ip3.go.ai.MockAiPlayer;
 import be.kdg.ip3.go.api.dto.AiMoveResponseDto;
 import be.kdg.ip3.go.domain.*;
 import be.kdg.ip3.go.exceptions.GameNotFoundException;
 import be.kdg.ip3.go.infrastructure.cache.GameCacheService;
+import be.kdg.ip3.go.infrastructure.client.AiPlayerClient;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.MoveMadeEvent;
 import be.kdg.ip3.go.shared.ProfileId;
@@ -23,16 +23,16 @@ public class GoAIService {
     private final GoGameRepository gameRepository;
     private final GameCacheService cacheService;
     private final GameEventPublisher eventPublisher;
-    private final MockAiPlayer mockAiPlayer;
+    private final AiPlayerClient aiPlayerClient;
 
     public GoAIService(GoGameRepository gameRepository, 
                        GameCacheService cacheService,
                        GameEventPublisher eventPublisher,
-                       MockAiPlayer mockAiPlayer) {
+                       AiPlayerClient aiPlayerClient) {
         this.gameRepository = gameRepository;
         this.cacheService = cacheService;
         this.eventPublisher = eventPublisher;
-        this.mockAiPlayer = mockAiPlayer;
+        this.aiPlayerClient = aiPlayerClient;
     }
 
     public static boolean isAiPlayer(String playerId) {
@@ -59,7 +59,8 @@ public class GoAIService {
                 gameId.id(), currentPlayer, currentPlayerId);
 
         try {
-            AiMoveResponseDto response = mockAiPlayer.generateMove(game, currentPlayer);
+            AiMoveResponseDto response = aiPlayerClient.requestMove(game, currentPlayer)
+                    .orElseThrow(() -> new RuntimeException("No AI response received"));
             log.info("AI move generated for game {}: status={}", gameId.id(), response.gameStatus());
 
             if (response.gameStatus() == AiMoveResponseDto.AiGameStatus.MOVE_FOUND 
