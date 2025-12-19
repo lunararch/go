@@ -52,7 +52,7 @@ game:
   icon:
     url: "https://upload.wikimedia.org/wikipedia/commons/2/2a/FloorGoban.JPG"
   frontend:
-    url: ${GAME_FRONTEND_URL:http://go.localhost}
+    url: ${GAME_FRONTEND_URL:http://go.ip14}
   registration:
     enabled: ${GAME_REGISTRATION_ENABLED:true}
 
