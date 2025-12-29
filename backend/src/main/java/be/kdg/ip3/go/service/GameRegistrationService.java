@@ -71,8 +71,9 @@ public class GameRegistrationService {
     }
 
     public String getFrontendUrl() {
-        String domain = isLocalDevelopment() ? ".localhost" : ".ip14";
-        return "http://" + gameSubdomain + domain;
+        String domain = isLocalDevelopment() ? ".localhost" : ".ip14.be";
+        String security = isLocalDevelopment() ? "http://" : "https://";
+        return security + gameSubdomain + domain;
     }
 
     @Scheduled(fixedRate = 30000)
