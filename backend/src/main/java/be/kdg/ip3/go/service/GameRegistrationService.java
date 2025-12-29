@@ -38,8 +38,11 @@ public class GameRegistrationService {
     @Value("${game.version:1.0.0}")
     private String gameVersion;
 
-    @Value("${game.frontend.url:http://go.localhost}")
-    private String gameFrontendUrl;
+    @Value("${game.subdomain:go}")
+    private String gameSubdomain;
+
+    @Value("${LOCAL_DEVELOPMENT:#{null}}")
+    private String localDevelopment;
 
     @Value("${game.icon.url:}")
     private String gameIconUrl;
@@ -56,10 +59,20 @@ public class GameRegistrationService {
     public void init() {
         if (registrationEnabled) {
             log.info("Game registration service initialized. Will attempt registration every 2 minutes until successful.");
+            log.info("🌐 Environment: {} (Frontend URL: {})", isLocalDevelopment() ? "LOCAL" : "DEPLOYED", getFrontendUrl());
             attemptRegistration();
         } else {
             log.info("Game registration is disabled via configuration.");
         }
+    }
+
+    private boolean isLocalDevelopment() {
+        return localDevelopment != null && !localDevelopment.isBlank();
+    }
+
+    public String getFrontendUrl() {
+        String domain = isLocalDevelopment() ? ".localhost" : ".ip14";
+        return "http://" + gameSubdomain + domain;
     }
 
     @Scheduled(fixedRate = 30000)
@@ -82,6 +95,7 @@ public class GameRegistrationService {
                 registrationId = RegistrationId.generate().id();
             }
 
+            String gameFrontendUrl = getFrontendUrl();
             log.info("Attempting to register Go game with platform. Frontend URL: {}", gameFrontendUrl);
 
             List<AchievementDto> achievements = achievementLoader.getAchievements();

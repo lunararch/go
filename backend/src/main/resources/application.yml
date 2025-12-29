@@ -49,10 +49,9 @@ game:
   name: "Go"
   description: "Classic strategy board game of territorial control"
   version: "1.0.0"
+  subdomain: go
   icon:
     url: "https://upload.wikimedia.org/wikipedia/commons/2/2a/FloorGoban.JPG"
-  frontend:
-    url: ${GAME_FRONTEND_URL:http://go.localhost}
   registration:
     enabled: ${GAME_REGISTRATION_ENABLED:true}
 
