@@ -14,8 +14,8 @@ compile-backend:
   stage: compile
   image: gradle:8.14-jdk21
   script:
-    - chmod +x ./gradlew
-    - ./gradlew :backend:build -x test
+    - cd backend
+    - gradle build -x test
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH'
@@ -45,7 +45,7 @@ packaging-backend:
   rules:
     - if: $CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
   tags:
-    - saas-linux-medium-amd64
+    - aapje
 
 packaging-frontend:
   stage: packaging
@@ -70,22 +70,20 @@ packaging-frontend:
   rules:
     - if: $CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
   tags:
-    - saas-linux-medium-amd64
+    - aapje
 
 test-backend:
   stage: test
-  image: gradle:8.14-jdk21
+  tags:
+    - aapje
+  timeout: 10m
   script:
     - cd backend
     - gradle test
   artifacts:
+    when: always
     reports:
       junit: backend/build/test-results/test/TEST-*.xml
-  services:
-    - name: docker:27-dind
-  variables:
-    DOCKER_HOST: tcp://docker:2375/
-    DOCKER_TLS_CERTDIR: ""
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH
