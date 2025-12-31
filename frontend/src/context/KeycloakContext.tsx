@@ -7,6 +7,7 @@ interface KeycloakContextType {
   token: string | null;
   loading: boolean;
   isAdmin: boolean;
+  isStandaloneMode: boolean;
   login: () => void;
   logout: () => void;
 }
@@ -38,15 +39,35 @@ const isEmbedded = (): boolean => {
   }
 };
 
+const isStandalone = (): boolean => {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('standalone') === 'true') {
+    return true;
+  }
+  const path = window.location.pathname;
+  const hasParticipants = urlParams.has('participants') || urlParams.has('myId');
+  return (path === '/' || path === '/play') && !hasParticipants && !isEmbedded();
+};
+
 export function KeycloakProvider({ children }: { children: ReactNode }) {
     const [keycloak, setKeycloak] = useState<Keycloak | null>(null);
     const [authenticated, setAuthenticated] = useState(false);
     const [token, setToken] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [isAdmin, setIsAdmin] = useState(false);
+    const [standaloneMode, setStandaloneMode] = useState(false);
 
     useEffect(() => {
         const initKeycloak = async () => {
+            if (isStandalone()) {
+                console.log('[Keycloak] Running in standalone mode - skipping authentication');
+                setStandaloneMode(true);
+                setAuthenticated(false);
+                setToken(null);
+                setLoading(false);
+                return;
+            }
+
             try {
                 const authUrl = import.meta.env.VITE_AUTH_URL || '/auth';
                 const redirectUri = import.meta.env.VITE_REDIRECT_URI || window.location.origin;
@@ -190,7 +211,7 @@ export function KeycloakProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <KeycloakContext.Provider value={{ keycloak, authenticated, token, loading, isAdmin, login, logout }}>
+        <KeycloakContext.Provider value={{ keycloak, authenticated, token, loading, isAdmin, isStandaloneMode: standaloneMode, login, logout }}>
             {children}
         </KeycloakContext.Provider>
     );

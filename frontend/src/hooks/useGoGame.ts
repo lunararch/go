@@ -12,6 +12,11 @@ import {
 } from "../services/goApi";
 import {useEffect, useState} from "react";
 
+const isStandaloneMode = (): boolean => {
+  const urlParams = new URLSearchParams(window.location.search);
+  return urlParams.get('standalone') === 'true';
+};
+
 export function useGoGame(gameId: string) {
   const queryClient = useQueryClient();
   const [attemptedCreate, setAttemptedCreate] = useState(false);
@@ -21,8 +26,10 @@ export function useGoGame(gameId: string) {
   const participantsParam = urlParams.get('participants');
   const participants = participantsParam ? participantsParam.split(',').filter(p => p.trim() !== '') : [];
 
-  const currentUserId = myIdParam;
-  const isHost = participants.length === 0 || participants[0] === currentUserId || currentUserId === participants[0];
+  const standalone = isStandaloneMode();
+  const currentUserId = myIdParam || (standalone ? sessionStorage.getItem('standalone_player_id') : null);
+  
+  const isHost = standalone || participants.length === 0 || participants[0] === currentUserId || currentUserId === participants[0];
 
   const { data: gameDetails, refetch: refetchDetails } = useQuery({
       queryKey: ["go-game-details", gameId],
@@ -67,11 +74,16 @@ export function useGoGame(gameId: string) {
     mutationFn: async (settings?: { boardSize?: number; komi?: number; timeControlMinutes?: number }) => {
       console.log('Creating Go game with participants:', participants);
       
-      const blackPlayerId = participants[0] || currentUserId || undefined;
-      const whitePlayerId = participants[1] || (blackPlayerId ? 'AI-WHITE' : undefined);
+      const blackPlayerId = standalone
+        ? currentUserId || `local-player-${Date.now()}`
+        : (participants[0] || currentUserId || undefined);
+      const whitePlayerId = standalone 
+        ? 'AI-WHITE' 
+        : (participants[1] || (blackPlayerId ? 'AI-WHITE' : undefined));
       
       console.log('Black player:', blackPlayerId, 'White player:', whitePlayerId);
       console.log('Game settings:', settings);
+      console.log('Standalone mode:', standalone);
       
       return createGame({
         gameId: gameId,

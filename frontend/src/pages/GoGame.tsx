@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {useParams} from "react-router-dom";
+import {useParams, useNavigate} from "react-router-dom";
 import {
     Alert,
     AppBar,
@@ -28,10 +28,18 @@ import {ThemeSwitcher} from "../components/ThemeSwitcher";
 import type {GameSettings} from "../types";
 import {DEFAULT_GAME_SETTINGS} from "../types";
 
+const isStandaloneMode = (): boolean => {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('standalone') === 'true';
+};
+
 export default function GoGame() {
     const {gameId} = useParams<{ gameId: string }>();
-    const {token, isAdmin} = useKeycloak();
+    const navigate = useNavigate();
+    const {token, isAdmin, isStandaloneMode: contextStandalone} = useKeycloak();
     const [showCoordinates, setShowCoordinates] = useState(true);
+    
+    const standalone = isStandaloneMode() || contextStandalone;
 
     const {exitGame, isEmbedded} = useArcOverlay({
         gameId: 'go',
@@ -117,10 +125,21 @@ export default function GoGame() {
     const urlParams = new URLSearchParams(window.location.search);
     const participantsParam = urlParams.get('participants');
     const participants = participantsParam ? participantsParam.split(',').filter(p => p.trim() !== '') : [];
-    const isHost = participants.length === 0 || participants[0] === myId || myId === participants[0];
+    const isHost = standalone || participants.length === 0 || participants[0] === myId || myId === participants[0];
 
     const [showSettings, setShowSettings] = useState(isHost);
-    const [gameSettings, setGameSettings] = useState<GameSettings>(DEFAULT_GAME_SETTINGS);
+    const [gameSettings, setGameSettings] = useState<GameSettings>(() => {
+        if (standalone) {
+            const storedBoardSize = sessionStorage.getItem('standalone_board_size');
+            if (storedBoardSize) {
+                return {
+                    ...DEFAULT_GAME_SETTINGS,
+                    boardSize: parseInt(storedBoardSize, 10) as 9 | 13 | 19,
+                };
+            }
+        }
+        return DEFAULT_GAME_SETTINGS;
+    });
     const [settingsSynced, setSettingsSynced] = useState(false);
 
     const shouldShowSettings = showSettings && !gameExists && !attemptedCreate && isHost;
@@ -176,6 +195,11 @@ export default function GoGame() {
     };
 
     const goBackToPlatform = () => {
+        if (standalone) {
+            navigate('/');
+            return;
+        }
+
         if (isEmbedded) {
             exitGame('user_requested');
             return;
