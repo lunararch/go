@@ -2,6 +2,7 @@ package be.kdg.ip3.go.service;
 
 import be.kdg.ip3.go.api.dto.AchievementDto;
 import be.kdg.ip3.go.application.AchievementLoader;
+import be.kdg.ip3.go.application.RulesLoader;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
 import be.kdg.ip3.go.messaging.events.GameRegisteredMessage;
@@ -15,7 +16,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
@@ -25,6 +25,7 @@ public class GameRegistrationService {
 
     private final GameEventPublisher eventPublisher;
     private final AchievementLoader achievementLoader;
+    private final RulesLoader rulesLoader;
     private final AtomicBoolean isRegistered = new AtomicBoolean(false);
     private String registrationId;
     private GameId platformGameId;
@@ -50,9 +51,10 @@ public class GameRegistrationService {
     @Value("${game.registration.enabled:true}")
     private boolean registrationEnabled;
 
-    public GameRegistrationService(GameEventPublisher eventPublisher, AchievementLoader achievementLoader) {
+    public GameRegistrationService(GameEventPublisher eventPublisher, AchievementLoader achievementLoader, RulesLoader rulesLoader) {
         this.eventPublisher = eventPublisher;
         this.achievementLoader = achievementLoader;
+        this.rulesLoader = rulesLoader;
     }
 
     @PostConstruct
@@ -100,6 +102,7 @@ public class GameRegistrationService {
             log.info("Attempting to register Go game with platform. Frontend URL: {}", gameFrontendUrl);
 
             List<AchievementDto> achievements = achievementLoader.getAchievements();
+            String rules = rulesLoader.getRules();
 
             GameRegisteredMessage message = GameRegisteredMessage.create(
                     RegistrationId.of(registrationId),
@@ -108,7 +111,8 @@ public class GameRegistrationService {
                     gameVersion,
                     gameFrontendUrl,
                     gameIconUrl,
-                    achievements
+                    achievements,
+                    rules
             );
 
             eventPublisher.publishGameRegistered(message);
