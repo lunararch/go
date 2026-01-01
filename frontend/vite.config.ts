@@ -9,7 +9,7 @@ export default defineConfig({
     strictPort: true,
     host: true,
     headers: {
-      'Content-Security-Policy': "frame-ancestors 'self' http://localhost http://*.localhost",
+      'Content-Security-Policy': "frame-ancestors 'self' http://localhost http://*.localhost https://ip14.be https://*.ip14.be",
     },
     proxy: {
       '/api': {
