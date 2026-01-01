@@ -6,6 +6,7 @@ import be.kdg.ip3.go.api.dto.ExternalAiMoveRequest;
 import be.kdg.ip3.go.api.dto.ExternalAiMoveResponse;
 import be.kdg.ip3.go.config.AiServiceConfig;
 import be.kdg.ip3.go.domain.GoGame;
+import be.kdg.ip3.go.domain.Position;
 import be.kdg.ip3.go.domain.StoneColor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,6 +77,11 @@ public class AiPlayerClient {
                     game.getGameId().id(), e.getMessage());
             return Optional.of(mockAiPlayer.generateMove(game, aiColor));
         }
+    }
+
+    public List<Position> requestCandidateMoves(GoGame game, StoneColor aiColor, int maxCandidates) {
+        log.info("Requesting {} candidate moves for AI {} in game {}", maxCandidates, aiColor, game.getGameId().id());
+        return mockAiPlayer.getCandidateMoves(game, aiColor, maxCandidates);
     }
 
     private ExternalAiMoveRequest buildRequest(GoGame game) {

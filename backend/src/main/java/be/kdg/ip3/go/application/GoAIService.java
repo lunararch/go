@@ -13,6 +13,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @Transactional
 public class GoAIService {
@@ -67,14 +69,86 @@ public class GoAIService {
                     && response.row() != null && response.col() != null) {
                 
                 Position position = Position.of(response.row(), response.col());
+                return tryExecuteAiMove(game, gameId, currentPlayer, currentPlayerId, position);
+
+            } else if (response.gameStatus() == AiMoveResponseDto.AiGameStatus.PASS
+                    || response.gameStatus() == AiMoveResponseDto.AiGameStatus.NO_VALID_MOVES) {
                 
-                log.info("AI placing stone at ({}, {})", response.row(), response.col());
+                return executeAiPass(game, gameId, currentPlayer);
+
+            } else {
+                log.warn("AI returned unexpected status: {}", response.gameStatus());
+                return game;
+            }
+
+        } catch (Exception e) {
+            log.error("Error generating/executing AI move for game {}: {}", gameId.id(), e.getMessage(), e);
+            throw new RuntimeException("Failed to execute AI move: " + e.getMessage(), e);
+        }
+    }
+
+    private GoGame tryExecuteAiMove(GoGame game, GameId gameId, StoneColor currentPlayer, 
+                                     ProfileId currentPlayerId, Position position) {
+        log.info("AI attempting to place stone at ({}, {})", position.row(), position.col());
+        
+        int capturesBefore = currentPlayer == StoneColor.BLACK
+                ? game.getBlackCaptures()
+                : game.getWhiteCaptures();
+
+        try {
+            game.makeMoveInternal(position);
+
+            int capturesAfter = currentPlayer == StoneColor.BLACK
+                    ? game.getBlackCaptures()
+                    : game.getWhiteCaptures();
+            int capturedStones = capturesAfter - capturesBefore;
+
+            gameRepository.save(game);
+            cacheService.cacheGame(game);
+
+            MoveMadeEvent event = new MoveMadeEvent(
+                    gameId.id(),
+                    currentPlayerId.id(),
+                    position.row(),
+                    position.col(),
+                    currentPlayer.name(),
+                    capturedStones
+            );
+            eventPublisher.publishMoveMade(event);
+
+            log.info("AI move executed successfully for game {}. Captured {} stones.",
+                    gameId.id(), capturedStones);
+            
+            return game;
+            
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            log.warn("AI move at ({}, {}) failed: {}. Trying alternative moves...", 
+                    position.row(), position.col(), e.getMessage());
+            
+            return tryAlternativeMoves(game, gameId, currentPlayer, currentPlayerId);
+        }
+    }
+
+    private GoGame tryAlternativeMoves(GoGame game, GameId gameId, StoneColor currentPlayer, 
+                                        ProfileId currentPlayerId) {
+        List<Position> candidateMoves = aiPlayerClient.requestCandidateMoves(game, currentPlayer, 10);
+        
+        if (candidateMoves.isEmpty()) {
+            log.warn("AI has no alternative moves for {} - passing turn", currentPlayer);
+            return executeAiPass(game, gameId, currentPlayer);
+        }
+        
+        log.info("AI trying {} alternative moves", candidateMoves.size());
+        
+        for (Position candidate : candidateMoves) {
+            try {
+                log.info("AI trying alternative move at ({}, {})", candidate.row(), candidate.col());
                 
                 int capturesBefore = currentPlayer == StoneColor.BLACK
                         ? game.getBlackCaptures()
                         : game.getWhiteCaptures();
 
-                game.makeMoveInternal(position);
+                game.makeMoveInternal(candidate);
 
                 int capturesAfter = currentPlayer == StoneColor.BLACK
                         ? game.getBlackCaptures()
@@ -87,40 +161,38 @@ public class GoAIService {
                 MoveMadeEvent event = new MoveMadeEvent(
                         gameId.id(),
                         currentPlayerId.id(),
-                        response.row(),
-                        response.col(),
+                        candidate.row(),
+                        candidate.col(),
                         currentPlayer.name(),
                         capturedStones
                 );
                 eventPublisher.publishMoveMade(event);
 
-                log.info("AI move executed successfully for game {}. Captured {} stones.",
-                        gameId.id(), capturedStones);
+                log.info("AI alternative move executed successfully at ({}, {}). Captured {} stones.",
+                        candidate.row(), candidate.col(), capturedStones);
                 
                 return game;
-
-            } else if (response.gameStatus() == AiMoveResponseDto.AiGameStatus.PASS
-                    || response.gameStatus() == AiMoveResponseDto.AiGameStatus.NO_VALID_MOVES) {
                 
-                log.warn("AI has no valid moves for {} - passing turn", currentPlayer);
-
-                game.passInternal();
-                
-                gameRepository.save(game);
-                cacheService.cacheGame(game);
-
-                log.info("AI passed. Consecutive passes: {}", game.getConsecutivePasses());
-                
-                return game;
-
-            } else {
-                log.warn("AI returned unexpected status: {}", response.gameStatus());
-                return game;
+            } catch (IllegalStateException | IllegalArgumentException e) {
+                log.debug("Alternative move at ({}, {}) also failed: {}", 
+                        candidate.row(), candidate.col(), e.getMessage());
             }
-
-        } catch (Exception e) {
-            log.error("Error generating/executing AI move for game {}: {}", gameId.id(), e.getMessage(), e);
-            throw new RuntimeException("Failed to execute AI move: " + e.getMessage(), e);
         }
+        
+        log.warn("All {} AI candidate moves failed for {} - passing turn", candidateMoves.size(), currentPlayer);
+        return executeAiPass(game, gameId, currentPlayer);
+    }
+
+    private GoGame executeAiPass(GoGame game, GameId gameId, StoneColor currentPlayer) {
+        log.warn("AI {} is passing turn", currentPlayer);
+
+        game.passInternal();
+        
+        gameRepository.save(game);
+        cacheService.cacheGame(game);
+
+        log.info("AI passed. Consecutive passes: {}", game.getConsecutivePasses());
+        
+        return game;
     }
 }

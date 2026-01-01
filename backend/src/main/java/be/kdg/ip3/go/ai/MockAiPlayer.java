@@ -32,13 +32,38 @@ public class MockAiPlayer {
     private static final Random random = new Random();
     private static final double BLUNDER_PROBABILITY = 0.03;
 
+    public List<Position> getCandidateMoves(GoGame game, StoneColor aiColor, int maxCandidates) {
+        Board board = game.getBoard();
+        int boardSize = game.getBoardSize();
+        String lastBoardHash = game.getLastBoardHash();
+
+        log.info("AI {} generating {} candidate moves for board size {}", aiColor, maxCandidates, boardSize);
+
+        List<MoveCandidate> allValidMoves = findAllValidMoves(board, boardSize, aiColor, lastBoardHash);
+
+        if (allValidMoves.isEmpty()) {
+            log.info("AI player {} has no valid moves available", aiColor);
+            return List.of();
+        }
+
+        log.debug("Found {} valid moves for AI", allValidMoves.size());
+
+        allValidMoves.sort((a, b) -> Double.compare(b.score, a.score));
+
+        return allValidMoves.stream()
+                .limit(maxCandidates)
+                .map(mc -> mc.position)
+                .toList();
+    }
+
     public AiMoveResponseDto generateMove(GoGame game, StoneColor aiColor) {
         Board board = game.getBoard();
         int boardSize = game.getBoardSize();
+        String lastBoardHash = game.getLastBoardHash();
 
         log.info("AI {} generating aggressive move for board size {}", aiColor, boardSize);
 
-        List<MoveCandidate> allValidMoves = findAllValidMoves(board, boardSize, aiColor);
+        List<MoveCandidate> allValidMoves = findAllValidMoves(board, boardSize, aiColor, lastBoardHash);
 
         if (allValidMoves.isEmpty()) {
             log.info("AI player {} has no valid moves available, will pass", aiColor);
@@ -66,6 +91,10 @@ public class MockAiPlayer {
     }
 
     public AiMoveResponse generateMoveFromJson(AiGameStateRequest gameState) {
+        return generateMoveFromJson(gameState, null);
+    }
+    
+    public AiMoveResponse generateMoveFromJson(AiGameStateRequest gameState, String lastBoardHash) {
         log.info("AI generating move from JSON for game {} ({}x{} board)", 
                 gameState.gameId(), gameState.boardSize(), gameState.boardSize());
         
@@ -75,7 +104,7 @@ public class MockAiPlayer {
         
         log.info("AI {} generating aggressive move for board size {}", aiColor, boardSize);
 
-        List<MoveCandidate> allValidMoves = findAllValidMoves(board, boardSize, aiColor);
+        List<MoveCandidate> allValidMoves = findAllValidMoves(board, boardSize, aiColor, lastBoardHash);
 
         if (allValidMoves.isEmpty()) {
             log.info("AI player {} has no valid moves available, will pass", aiColor);
@@ -149,7 +178,7 @@ public class MockAiPlayer {
         return Math.min(1.0, Math.max(0.1, baseConfidence + diffBonus));
     }
 
-    private List<MoveCandidate> findAllValidMoves(Board board, int boardSize, StoneColor color) {
+    private List<MoveCandidate> findAllValidMoves(Board board, int boardSize, StoneColor color, String lastBoardHash) {
         List<MoveCandidate> validMoves = new ArrayList<>();
 
         Set<Position> opponentAtariPoints = findAtariPoints(board, boardSize, color.opposite());
@@ -166,11 +195,17 @@ public class MockAiPlayer {
 
                 try {
                     Board testBoard = board.withMove(pos, color);
+                    
+                    if (lastBoardHash != null && testBoard.getBoardHash().equals(lastBoardHash)) {
+                        log.trace("Skipping Ko violation at ({}, {})", row, col);
+                        continue;
+                    }
+                    
                     double score = calculateMoveScore(board, testBoard, pos, boardSize, color,
                             opponentAtariPoints, ownAtariPoints, opponentWeakGroupLiberties);
                     validMoves.add(new MoveCandidate(pos, score));
                 } catch (IllegalStateException | IllegalArgumentException e) {
-                    // Invalid move (suicide, ko, etc.)
+                    log.trace("Invalid move at ({}, {}): {}", row, col, e.getMessage());
                 }
             }
         }
