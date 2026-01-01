@@ -1,14 +1,12 @@
 package be.kdg.ip3.go.messaging.events;
 
 import be.kdg.ip3.go.api.dto.AchievementDto;
-import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.shared.RegistrationId;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Getter
@@ -19,6 +17,7 @@ public class GameRegisteredMessage extends GameEvent {
     private String version;
     private String frontendUrl;
     private String pictureUrl;
+    private String rules;
 
     @JsonProperty("availableAchievements")
     private List<AchievementInfo> availableAchievements;
@@ -29,7 +28,8 @@ public class GameRegisteredMessage extends GameEvent {
     }
 
     public GameRegisteredMessage(String gameName, String description, String version,
-                                 String frontendUrl, String pictureUrl, List<AchievementInfo> availableAchievements) {
+                                 String frontendUrl, String pictureUrl, List<AchievementInfo> availableAchievements,
+                                 String rules) {
         super("GAME_REGISTERED", LocalDateTime.now());
         this.registrationId = RegistrationId.generate().id();
         this.gameName = gameName;
@@ -38,6 +38,7 @@ public class GameRegisteredMessage extends GameEvent {
         this.frontendUrl = frontendUrl;
         this.pictureUrl = pictureUrl;
         this.availableAchievements = availableAchievements;
+        this.rules = rules;
     }
 
     public static GameRegisteredMessage create(
@@ -47,7 +48,8 @@ public class GameRegisteredMessage extends GameEvent {
             String version,
             String frontendUrl,
             String pictureUrl,
-            List<AchievementDto> achievementDtos
+            List<AchievementDto> achievementDtos,
+            String rules
     ) {
         List<AchievementInfo> achievements = achievementDtos.stream()
                 .map(dto -> new AchievementInfo(dto.code(), dto.name(), dto.description()))
@@ -59,7 +61,8 @@ public class GameRegisteredMessage extends GameEvent {
                 version,
                 frontendUrl,
                 pictureUrl,
-                achievements
+                achievements,
+                rules
         );
         message.setRegistrationId(registrationId);
         return message;
@@ -91,6 +94,10 @@ public class GameRegisteredMessage extends GameEvent {
 
     public void setAvailableAchievements(List<AchievementInfo> availableAchievements) {
         this.availableAchievements = availableAchievements;
+    }
+
+    public void setRules(String rules) {
+        this.rules = rules;
     }
 
     @Getter
