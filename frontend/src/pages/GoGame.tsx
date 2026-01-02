@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {useParams, useNavigate} from "react-router-dom";
+import {useNavigate, useParams} from "react-router-dom";
 import {
     Alert,
     AppBar,
@@ -41,7 +41,7 @@ export default function GoGame() {
     
     const standalone = isStandaloneMode() || contextStandalone;
 
-    const {exitGame, isEmbedded} = useArcOverlay({
+    const {exitGame, isEmbedded, endGame} = useArcOverlay({
         gameId: 'go',
         gameName: 'Go',
         version: '1.0.0',
@@ -181,6 +181,34 @@ export default function GoGame() {
             resetTimers(syncedSettings.timeControlMinutes * 60 * 1000);
         }
     }, [gameExists, gameDetails, settingsSynced, resetTimers]);
+
+    useEffect(() => {
+        if (isGameOver && gameDetails && score) {
+            const isDraw = score.winner === 'DRAW';
+            let winnerId: string | undefined;
+            let loserId: string | undefined;
+
+            if (!isDraw) {
+                if (score.winner === 'BLACK') {
+                    winnerId = gameDetails.blackPlayerId;
+                    loserId = gameDetails.whitePlayerId;
+                } else if (score.winner === 'WHITE') {
+                    winnerId = gameDetails.whitePlayerId;
+                    loserId = gameDetails.blackPlayerId;
+                }
+            }
+
+            endGame({
+                winnerId,
+                loserId,
+                isDraw,
+                finalScores: score ? {
+                    BLACK: score.blackScore,
+                    WHITE: score.whiteScore
+                } : undefined
+            });
+        }
+    }, [isGameOver, gameDetails, score, endGame]);
 
     const handleStartGame = (settings: GameSettings) => {
         setGameSettings(settings);
