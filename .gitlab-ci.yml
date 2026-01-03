@@ -2,6 +2,7 @@ stages:
   - compile
   - packaging
   - test
+  - deploy
 
 variables:
   REGISTRY: $CI_REGISTRY
@@ -114,3 +115,15 @@ container_scanning_frontend:
     CS_IMAGE: $FRONTEND_IMAGE:$CI_COMMIT_SHORT_SHA
   rules:
     - if: $CI_DEFAULT_BRANCH == $CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE != "merge_request_event"
+
+deploy:
+  stage: deploy
+  image: google/cloud-sdk:latest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - gcloud auth activate-service-account --key-file="$GCP_SA_KEY"
+    - gcloud config set project "$PROJECT_ID"
+    - gcloud container clusters get-credentials "$GKE_CLUSTER_NAME" --zone "$GKE_CLUSTER_ZONE" --project "$PROJECT_ID"
+    - kubectl rollout restart deployment/go-backend -n "$K8S_NAMESPACE"
+    - kubectl rollout restart deployment/go-frontend -n "$K8S_NAMESPACE"    
