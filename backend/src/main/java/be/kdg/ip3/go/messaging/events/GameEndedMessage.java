@@ -6,10 +6,13 @@ import java.time.LocalDateTime;
 
 @Getter
 public class GameEndedMessage extends GameEvent {
+    private final String gameType = "go";
+    private String gameId;
     private String gameInstanceId;
     private String winnerId;
     private String loserId;
     private String endReason;
+    private String result;
 
     public GameEndedMessage() {
         super();
@@ -18,9 +21,11 @@ public class GameEndedMessage extends GameEvent {
     public GameEndedMessage(String gameInstanceId, String winnerId, String loserId, String endReason, LocalDateTime timestamp) {
         super("GAME_ENDED", timestamp);
         this.gameInstanceId = gameInstanceId;
+        this.gameId = gameInstanceId;
         this.winnerId = winnerId;
         this.loserId = loserId;
         this.endReason = endReason;
+        this.result = endReason;
     }
 
     public GameEndedMessage(String gameInstanceId, String winnerId, String loserId, String endReason) {
