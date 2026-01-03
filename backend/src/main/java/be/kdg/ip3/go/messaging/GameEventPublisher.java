@@ -45,9 +45,9 @@ public class GameEventPublisher {
         );
     }
 
-    public void publishGameEnded(GameEndedMessage event) {
-        log.info("Publishing GameEndedMessage for gameInstance {} - winner: {}, endReason: {}",
-                event.getGameInstanceId(), event.getWinnerId(), event.getEndReason());
+    public void publishGameEnded(GameEndedEvent event) {
+        log.info("Publishing GameEndedEvent for game {} - winner: {}, result: {}",
+                event.getGameId(), event.getWinnerId(), event.getResult());
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.GAME_EVENTS_EXCHANGE,
                 RabbitMQConfig.ROUTING_KEY_GAME_ENDED,

@@ -5,7 +5,7 @@ import be.kdg.ip3.go.domain.GoGame;
 import be.kdg.ip3.go.domain.StoneColor;
 import be.kdg.ip3.go.domain.scoring.ScoringResult;
 import be.kdg.ip3.go.messaging.GameEventPublisher;
-import be.kdg.ip3.go.messaging.events.GameEndedMessage;
+import be.kdg.ip3.go.messaging.events.GameEndedEvent;
 import be.kdg.ip3.go.shared.ProfileId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,11 +44,11 @@ public class GameEndService {
             achievementService.checkAtGameEnd(game, winnerId, winnerScore, loserScore);
         }
 
-        GameEndedMessage event = createGameEndedMessage(game, scoringResult);
+        GameEndedEvent event = createGameEndedEvent(game, scoringResult);
         gameEventPublisher.publishGameEnded(event);
 
-        log.info("Published GameEndedMessage for game {}: winner={}, endReason={}",
-                game.getGameId().id(), event.getWinnerId(), event.getEndReason());
+        log.info("Published GameEndedEvent for game {}: winner={}, result={}",
+                game.getGameId().id(), event.getWinnerId(), event.getResult());
     }
 
     public void handleResignation(GoGame game, ProfileId resigningPlayerId) {
@@ -59,21 +59,22 @@ public class GameEndService {
                 ? game.getWhitePlayerId() 
                 : game.getBlackPlayerId();
 
-        GameEndedMessage event = GameEndedMessage.resignation(
+        GameEndedEvent event = new GameEndedEvent(
                 game.getGameId().id(),
                 winnerId.id(),
-                resigningPlayerId.id()
+                resigningPlayerId.id(),
+                "resignation"
         );
         
         gameEventPublisher.publishGameEnded(event);
 
-        log.info("Published resignation GameEndedMessage for game {}: winner={}", 
+        log.info("Published resignation GameEndedEvent for game {}: winner={}", 
                 game.getGameId().id(), winnerId);
     }
 
-    private GameEndedMessage createGameEndedMessage(GoGame game, ScoringResult scoringResult) {
+    private GameEndedEvent createGameEndedEvent(GoGame game, ScoringResult scoringResult) {
         GameStatus status = game.getStatus();
-        String gameInstanceId = game.getGameId().id();
+        String gameId = game.getGameId().id();
         
         if (status == GameStatus.RESIGNED) {
             String loserId = game.getCurrentPlayer() == StoneColor.BLACK
@@ -82,21 +83,17 @@ public class GameEndService {
             String winnerId = game.getCurrentPlayer() == StoneColor.BLACK
                     ? game.getWhitePlayerId().id()
                     : game.getBlackPlayerId().id();
-            return GameEndedMessage.resignation(gameInstanceId, winnerId, loserId);
+            return new GameEndedEvent(gameId, winnerId, loserId, "resignation");
         }
         
         if (status == GameStatus.DRAW) {
-            return GameEndedMessage.draw(
-                    gameInstanceId,
-                    game.getBlackPlayerId().id(),
-                    game.getWhitePlayerId().id()
-            );
+            return new GameEndedEvent(gameId, null, null, "draw");
         }
         
         boolean blackWon = status == GameStatus.BLACK_WON;
         String winnerId = blackWon ? game.getBlackPlayerId().id() : game.getWhitePlayerId().id();
         String loserId = blackWon ? game.getWhitePlayerId().id() : game.getBlackPlayerId().id();
 
-        return GameEndedMessage.win(gameInstanceId, winnerId, loserId);
+        return new GameEndedEvent(gameId, winnerId, loserId, "win");
     }
 }
