@@ -2,7 +2,6 @@ package be.kdg.ip3.go.infrastructure.cache;
 
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.domain.GoGame;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -20,11 +19,9 @@ public class GameCacheService {
     private static final Duration CACHE_TTL = Duration.ofHours(2);
 
     private final RedisTemplate<String, Object> redisTemplate;
-    private final ObjectMapper objectMapper;
 
-    public GameCacheService(RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {
+    public GameCacheService(RedisTemplate<String, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
-        this.objectMapper = objectMapper;
     }
 
     public void cacheGame(GoGame game) {

@@ -119,18 +119,26 @@ export function useGoAi({
         if (hasAutoEnabledAi.current) return;
         if (!blackPlayerId && !whitePlayerId) return;
 
+        const checkAiPlayerId = (odcUserId: string | undefined) => odcUserId?.startsWith('AI-') ?? false;
+
         const aiColors: StoneColor[] = [];
-        if (isAiPlayerId(blackPlayerId)) aiColors.push('BLACK');
-        if (isAiPlayerId(whitePlayerId)) aiColors.push('WHITE');
+        if (checkAiPlayerId(blackPlayerId)) aiColors.push('BLACK');
+        if (checkAiPlayerId(whitePlayerId)) aiColors.push('WHITE');
 
         if (aiColors.length > 0) {
             console.log('🤖 Auto-detecting AI players:', aiColors);
             aiColors.forEach((color) => {
-                enableAiForColor(color);
+                setAiPlayers((prev) => {
+                    const existing = prev.find((p) => p.color === color);
+                    if (existing) {
+                        return prev.map((p) => (p.color === color ? {...p, enabled: true} : p));
+                    }
+                    return [...prev, {color, enabled: true}];
+                });
             });
             hasAutoEnabledAi.current = true;
         }
-    }, [blackPlayerId, whitePlayerId, enableAiForColor, isAiPlayerId]);
+    }, [blackPlayerId, whitePlayerId]);
 
     useEffect(() => {
         if (!gameState) return;
@@ -138,7 +146,8 @@ export function useGoAi({
 
         const currentColor = gameState.currentPlayer as StoneColor;
 
-        if (!isAiControlled(currentColor)) return;
+        const isCurrentPlayerAi = aiPlayers.some((p) => p.color === currentColor && p.enabled);
+        if (!isCurrentPlayerAi) return;
 
         const stoneCount = gameState.board.flat().filter(cell => cell !== 'EMPTY').length;
         const moveKey = `${stoneCount}-${currentColor}`;
@@ -185,7 +194,7 @@ export function useGoAi({
     }, [
         gameState,
         gameId,
-        isAiControlled,
+        aiPlayers,
         isProcessingMove,
         queryClient,
     ]);

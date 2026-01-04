@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import Keycloak, { type KeycloakInitOptions } from 'keycloak-js';
+import {createContext, type ReactNode, useContext, useEffect, useState} from 'react';
+import Keycloak, {type KeycloakInitOptions} from 'keycloak-js';
 
 interface KeycloakContextType {
   keycloak: Keycloak | null;
@@ -26,7 +26,6 @@ const decodeTokenRoles = (token: string | null): string[] => {
   }
 };
 
-// Detect if running in an iframe (embedded in arc platform)
 const isEmbedded = (): boolean => {
   try {
     const urlParams = new URLSearchParams(window.location.search);

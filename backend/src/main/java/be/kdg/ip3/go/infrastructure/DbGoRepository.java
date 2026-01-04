@@ -8,11 +8,11 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 @Component
-public class GoGameRepositoryImpl implements GoGameRepository {
+public class DbGoRepository implements GoGameRepository {
 
-    private final GoGameJpaRepository jpaRepository;
+    private final JpaGoGameRepository jpaRepository;
 
-    public GoGameRepositoryImpl(GoGameJpaRepository jpaRepository) {
+    public DbGoRepository(JpaGoGameRepository jpaRepository) {
         this.jpaRepository = jpaRepository;
     }
 

@@ -1,5 +1,6 @@
 import {IconButton, ListItemIcon, ListItemText, Menu, MenuItem} from '@mui/material';
 import {Brightness4, Brightness7, SettingsBrightness} from '@mui/icons-material';
+import * as React from 'react';
 import {useState} from 'react';
 import {useThemeMode} from '../hooks/useThemeMode';
 

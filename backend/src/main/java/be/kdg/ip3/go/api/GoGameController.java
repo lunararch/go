@@ -1,8 +1,8 @@
 package be.kdg.ip3.go.api;
 
 import be.kdg.ip3.go.api.dto.*;
-import be.kdg.ip3.go.application.GoAchievementService;
 import be.kdg.ip3.go.application.GoAIService;
+import be.kdg.ip3.go.application.GoAchievementService;
 import be.kdg.ip3.go.application.GoGameService;
 import be.kdg.ip3.go.domain.GameId;
 import be.kdg.ip3.go.domain.GoGame;
@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/go_game")
@@ -85,7 +86,7 @@ public class GoGameController {
                 response.whitePlayerConfirmed(),
                 response.bothPlayersReady(),
                 newAchievements.entrySet().stream()
-                        .collect(java.util.stream.Collectors.toMap(
+                        .collect(Collectors.toMap(
                                 Map.Entry::getKey,
                                 e -> List.copyOf(e.getValue())
                         ))

@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,12 +54,12 @@ public class GoAchievementService {
             if (playerStats.totalCaptures == 1) {
                 unlockAchievement(gameId, playerId.id(), "STONE_CAPTURER");
             }
-            
-            if (playerStats.totalCaptures >= 5 && !hasAchievement(gameId, playerId.id(), "FIVE_CAPTURES")) {
+
+            if (playerStats.totalCaptures >= 5 && doesNotHaveAchievement(gameId, playerId.id(), "FIVE_CAPTURES")) {
                 unlockAchievement(gameId, playerId.id(), "FIVE_CAPTURES");
             }
-            
-            if (playerStats.totalCaptures >= 10 && !hasAchievement(gameId, playerId.id(), "TEN_CAPTURES")) {
+
+            if (playerStats.totalCaptures >= 10 && doesNotHaveAchievement(gameId, playerId.id(), "TEN_CAPTURES")) {
                 unlockAchievement(gameId, playerId.id(), "TEN_CAPTURES");
             }
         }
@@ -157,10 +156,10 @@ public class GoAchievementService {
         }
     }
 
-    private boolean hasAchievement(String gameId, String playerId, String achievementCode) {
+    private boolean doesNotHaveAchievement(String gameId, String playerId, String achievementCode) {
         String key = gameId + ":" + playerId;
         Set<String> achievements = playerAchievements.get(key);
-        return achievements != null && achievements.contains(achievementCode);
+        return achievements == null || !achievements.contains(achievementCode);
     }
 
     public Map<String, Set<String>> getAndClearNewAchievements(String gameId) {

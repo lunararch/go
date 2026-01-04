@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-
+import {useEffect, useRef, useState} from 'react';
 
 export interface OverlayMessage<T extends string = string, P = unknown> {
   readonly type: T;
