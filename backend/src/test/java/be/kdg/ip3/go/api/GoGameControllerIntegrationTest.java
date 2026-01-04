@@ -242,20 +242,18 @@ class GoGameControllerIntegrationTest {
                     .andExpect(status().isOk());
 
             MakeMoveRequest moveRequest = new MakeMoveRequest(4, 4);
-            
-            // First move
+
             mockMvc.perform(post("/api/go_game/games/" + gameId + "/moves")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(moveRequest)))
                     .andExpect(status().isOk());
 
-            // White's move somewhere else
             mockMvc.perform(post("/api/go_game/games/" + gameId + "/moves")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(new MakeMoveRequest(0, 0))))
                     .andExpect(status().isOk());
 
-            // When/Then - Try to place on occupied position
+            // When/Then
             mockMvc.perform(post("/api/go_game/games/" + gameId + "/moves")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(moveRequest)))
