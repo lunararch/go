@@ -11,10 +11,11 @@ import org.springframework.web.client.RestTemplate;
 @ConfigurationProperties(prefix = "ai-service")
 public class AiServiceConfig {
 
-    private String url = "http://host.docker.internal:3333";
+    private String url = "https://www.ai-player.team3.techtitans.be";
     private String moveEndpoint = "/ai-player/move";
     private int timeoutMs = 10000;
-    private boolean enabled = false;
+    private boolean enabled = true;
+    private String apiKey = "2uxb-m9KzpslsrRZH-p2mBDTLWUEvtWokejaP2EY4VU";
 
     public void setUrl(String url) {
         this.url = url;
@@ -30,6 +31,10 @@ public class AiServiceConfig {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public void setApiKey(String apiKey) {
+        this.apiKey = apiKey;
     }
 
     public String getMoveUrl() {

@@ -49,6 +49,9 @@ public class AiPlayerClient {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            if (aiServiceConfig.getApiKey() != null && !aiServiceConfig.getApiKey().isEmpty()) {
+                headers.set("X-API-Key", aiServiceConfig.getApiKey());
+            }
 
             HttpEntity<ExternalAiMoveRequest> entity = new HttpEntity<>(request, headers);
 
